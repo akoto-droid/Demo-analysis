@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 3 — Pension Actuarial & Funding Risk Analysis | David Akoto</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --navy:#1F3864;--mid-blue:#2E5FA3;--pale-blue:#DEEAF1;--light-blue:#BDD7EE;
+    --gold:#C9A84C;--gold-lt:#FFF2CC;--red:#C00000;--red-lt:#FFCCCC;
+    --amber:#FF8C00;--amber-lt:#FFE5B4;--green:#375623;--green-lt:#E2EFDA;
+    --white:#fff;--grey-lt:#F8F9FA;--grey:#E9ECEF;--text:#1a1a2e;--text2:#555;
+    --radius:10px;--shadow:0 2px 12px rgba(31,56,100,.10);
+  }
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#F0F4FA;color:var(--text);min-height:100vh}
+  .page-header{background:var(--navy);padding:2rem 2.5rem 1.5rem;color:#fff}
+  .page-header h1{font-size:1.6rem;font-weight:700;letter-spacing:.3px;margin-bottom:.3rem}
+  .page-header .sub{font-size:.92rem;opacity:.78;margin-bottom:.5rem}
+  .page-header .byline{font-size:.82rem;opacity:.6;font-style:italic}
+  .module-badge{display:inline-block;background:var(--gold);color:#2a1f00;font-size:.73rem;font-weight:700;padding:3px 10px;border-radius:4px;letter-spacing:.5px;margin-bottom:.7rem;text-transform:uppercase}
+  .main{max-width:1100px;margin:0 auto;padding:2rem 1.5rem}
+
+  /* ── Upload zone ─────────────────────────────────── */
+  .upload-zone{background:#fff;border:2px dashed var(--mid-blue);border-radius:var(--radius);padding:2.5rem 2rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:2rem}
+  .upload-zone:hover,.upload-zone.drag{border-color:var(--navy);background:var(--pale-blue)}
+  .upload-zone i{font-size:2.5rem;color:var(--mid-blue);display:block;margin-bottom:.6rem}
+  .upload-zone h3{font-size:1rem;font-weight:600;color:var(--navy);margin-bottom:.3rem}
+  .upload-zone p{font-size:.85rem;color:var(--text2)}
+  .upload-zone input{display:none}
+  .upload-btn{display:inline-block;margin-top:1rem;background:var(--navy);color:#fff;border:none;padding:.55rem 1.4rem;border-radius:6px;font-size:.88rem;cursor:pointer;font-weight:600}
+  .upload-btn:hover{background:var(--mid-blue)}
+
+  /* ── Sheet selector ──────────────────────────────── */
+  .sheet-bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.2rem}
+  .sheet-tab{padding:.4rem 1rem;border:1.5px solid var(--light-blue);border-radius:20px;font-size:.83rem;cursor:pointer;background:#fff;color:var(--navy);font-weight:600;transition:background .15s,color .15s}
+  .sheet-tab.active,.sheet-tab:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+  /* ── KPI cards ───────────────────────────────────── */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:2rem}
+  .kpi-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem 1.2rem;border-left:4px solid var(--mid-blue)}
+  .kpi-card.red{border-left-color:var(--red)}
+  .kpi-card.amber{border-left-color:var(--amber)}
+  .kpi-card.green{border-left-color:#375623}
+  .kpi-card.gold{border-left-color:var(--gold)}
+  .kpi-label{font-size:.75rem;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem}
+  .kpi-val{font-size:1.7rem;font-weight:700;color:var(--navy);line-height:1}
+  .kpi-sub{font-size:.78rem;color:var(--text2);margin-top:.3rem}
+
+  /* ── Panels ──────────────────────────────────────── */
+  .panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:2rem}
+  @media(max-width:700px){.panel-grid{grid-template-columns:1fr}}
+  .panel{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.3rem 1.4rem}
+  .panel h3{font-size:.93rem;font-weight:700;color:var(--navy);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+  .panel h3 i{color:var(--mid-blue);font-size:1.1rem}
+  .chart-wrap{position:relative;height:220px}
+
+  /* ── Assumptions table ───────────────────────────── */
+  .wide-panel{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.3rem 1.4rem;margin-bottom:2rem}
+  .wide-panel h3{font-size:.93rem;font-weight:700;color:var(--navy);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+  .wide-panel h3 i{color:var(--mid-blue);font-size:1.1rem}
+  .data-table{width:100%;border-collapse:collapse;font-size:.84rem}
+  .data-table th{background:var(--navy);color:#fff;padding:.55rem .8rem;text-align:left;font-weight:600;font-size:.8rem}
+  .data-table td{padding:.5rem .8rem;border-bottom:1px solid var(--grey)}
+  .data-table tr:nth-child(even) td{background:#F7F9FC}
+  .data-table tr:hover td{background:var(--pale-blue)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.74rem;font-weight:700}
+  .badge.high{background:var(--red-lt);color:var(--red)}
+  .badge.medium{background:var(--amber-lt);color:#7a4000}
+  .badge.low{background:var(--green-lt);color:var(--green)}
+  .badge.info{background:var(--pale-blue);color:var(--navy)}
+
+  /* ── Risk gauge ──────────────────────────────────── */
+  .gauge-row{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem}
+  .gauge-label{font-size:.82rem;color:var(--text2);width:160px;flex-shrink:0}
+  .gauge-bar{flex:1;height:10px;background:var(--grey);border-radius:5px;overflow:hidden}
+  .gauge-fill{height:100%;border-radius:5px;transition:width .6s}
+  .gauge-score{font-size:.82rem;font-weight:700;color:var(--navy);width:36px;text-align:right}
+
+  /* ── Insights box ────────────────────────────────── */
+  .insight-box{background:var(--pale-blue);border-left:4px solid var(--mid-blue);border-radius:0 var(--radius) var(--radius) 0;padding:1rem 1.2rem;margin-bottom:.8rem}
+  .insight-box h4{font-size:.85rem;font-weight:700;color:var(--navy);margin-bottom:.3rem}
+  .insight-box p{font-size:.82rem;color:var(--text2);line-height:1.55}
+
+  /* ── Section title ───────────────────────────────── */
+  .section-title{font-size:1.05rem;font-weight:700;color:var(--navy);border-bottom:2px solid var(--light-blue);padding-bottom:.5rem;margin-bottom:1.2rem;margin-top:2rem}
+
+  /* ── Module reference ────────────────────────────── */
+  .mod-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-bottom:2rem}
+  .mod-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1rem 1.2rem;border-top:3px solid var(--mid-blue)}
+  .mod-card h4{font-size:.88rem;font-weight:700;color:var(--navy);margin-bottom:.4rem}
+  .mod-card ul{padding-left:1rem;font-size:.82rem;color:var(--text2);line-height:1.7}
+
+  /* ── Footer ──────────────────────────────────────── */
+  .footer{background:var(--navy);color:rgba(255,255,255,.65);text-align:center;font-size:.78rem;padding:1rem;margin-top:3rem}
+  .footer span{color:#fff;font-weight:600}
+
+  /* ── Empty state ─────────────────────────────────── */
+  #analysis-section{display:none}
+  #empty-state{padding:1.5rem 0}
+
+  /* scrollable table */
+  .table-scroll{overflow-x:auto;max-height:340px;overflow-y:auto}
+  .table-scroll::-webkit-scrollbar{width:6px;height:6px}
+  .table-scroll::-webkit-scrollbar-thumb{background:var(--light-blue);border-radius:3px}
+
+  .filter-row{display:flex;gap:.7rem;align-items:center;margin-bottom:.9rem;flex-wrap:wrap}
+  .filter-row input,.filter-row select{padding:.38rem .7rem;border:1.5px solid var(--light-blue);border-radius:6px;font-size:.83rem;color:var(--navy)}
+  .filter-row label{font-size:.82rem;color:var(--text2)}
+  .export-btn{margin-left:auto;background:var(--navy);color:#fff;border:none;padding:.42rem 1rem;border-radius:6px;font-size:.82rem;cursor:pointer;display:flex;align-items:center;gap:.4rem}
+  .export-btn:hover{background:var(--mid-blue)}
+
+  /* ── Login overlay ───────────────────────────────── */
+  #login-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#0d1f3c 0%,#1F3864 55%,#2a4f8a 100%);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem}
+  #login-overlay.hidden{display:none}
+  .login-card{background:#fff;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.35);padding:2.5rem 2.2rem;width:100%;max-width:400px}
+  .login-logo{text-align:center;margin-bottom:1.8rem}
+  .login-logo .shield{width:56px;height:56px;background:var(--navy);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:.8rem}
+  .login-logo .shield i{color:var(--gold);font-size:1.8rem}
+  .login-logo h2{font-size:1.15rem;font-weight:700;color:var(--navy);margin-bottom:.2rem}
+  .login-logo p{font-size:.8rem;color:var(--text2)}
+  .login-badge{display:inline-block;background:var(--gold);color:#2a1f00;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:.5rem}
+  .login-field{margin-bottom:1.1rem}
+  .login-field label{display:block;font-size:.8rem;font-weight:600;color:var(--navy);margin-bottom:.35rem}
+  .login-field .input-wrap{position:relative}
+  .login-field .input-wrap i{position:absolute;left:.75rem;top:50%;transform:translateY(-50%);color:#aaa;font-size:1.05rem;pointer-events:none}
+  .login-field input{width:100%;padding:.62rem .9rem .62rem 2.3rem;border:1.5px solid #dde3ee;border-radius:8px;font-size:.9rem;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s}
+  .login-field input:focus{border-color:var(--mid-blue);box-shadow:0 0 0 3px rgba(46,95,163,.12)}
+  .toggle-pw{position:absolute;right:.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#aaa;font-size:1rem;padding:0}
+  .toggle-pw:hover{color:var(--navy)}
+  .login-role{margin-bottom:1.2rem}
+  .login-role label{display:block;font-size:.8rem;font-weight:600;color:var(--navy);margin-bottom:.4rem}
+  .role-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .role-option{position:relative}
+  .role-option input{position:absolute;opacity:0;width:0;height:0}
+  .role-option label{display:flex;align-items:center;gap:.45rem;padding:.5rem .7rem;border:1.5px solid #dde3ee;border-radius:8px;cursor:pointer;font-size:.8rem;color:var(--text2);transition:border-color .15s,background .15s;font-weight:500}
+  .role-option label i{font-size:1rem;color:#aaa}
+  .role-option input:checked+label{border-color:var(--mid-blue);background:var(--pale-blue);color:var(--navy)}
+  .role-option input:checked+label i{color:var(--mid-blue)}
+  .login-btn{width:100%;padding:.7rem;background:var(--navy);color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;letter-spacing:.3px;transition:background .2s,transform .1s;margin-top:.3rem}
+  .login-btn:hover{background:var(--mid-blue)}
+  .login-btn:active{transform:scale(.99)}
+  .login-error{background:#fff0f0;border:1px solid #ffcccc;color:#c00;font-size:.82rem;border-radius:6px;padding:.55rem .8rem;margin-bottom:.9rem;display:none;align-items:center;gap:.5rem}
+  .login-error.show{display:flex}
+  .login-divider{border:none;border-top:1px solid #eee;margin:1.2rem 0}
+  .demo-creds{background:#F7F9FC;border:1px solid #dde3ee;border-radius:8px;padding:.8rem 1rem;font-size:.78rem;color:var(--text2)}
+  .demo-creds strong{color:var(--navy);display:block;margin-bottom:.4rem;font-size:.8rem}
+  .demo-row{display:flex;justify-content:space-between;margin-bottom:.25rem}
+  .demo-row:last-child{margin-bottom:0}
+  .demo-row .role-lbl{font-weight:600;color:var(--mid-blue)}
+  .user-pill{display:flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border-radius:20px;padding:.3rem .8rem .3rem .4rem;cursor:pointer;position:relative}
+  .user-pill .avatar{width:28px;height:28px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:#2a1f00}
+  .user-pill .uname{font-size:.82rem;color:#fff;font-weight:600}
+  .user-pill .role-tag{font-size:.7rem;color:rgba(255,255,255,.65)}
+  .logout-menu{position:absolute;top:calc(100% + 6px);right:0;background:#fff;border:1px solid #dde3ee;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:160px;padding:.4rem 0;z-index:100;display:none}
+  .logout-menu.open{display:block}
+  .logout-menu button{width:100%;background:none;border:none;padding:.5rem 1rem;text-align:left;font-size:.83rem;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:.5rem}
+  .logout-menu button:hover{background:#F7F9FC}
+  .logout-menu button i{color:var(--mid-blue);font-size:.95rem}
+  .header-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+</style>
+</head>
+<body>
+
+<!-- ── Login overlay ────────────────────────────────────── -->
+<div id="login-overlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="shield"><i class="ti ti-shield-lock" aria-hidden="true"></i></div>
+      <div class="login-badge">Module 3 — Secure Access</div>
+      <h2>Pension Risk Analysis Portal</h2>
+      <p>Actuarial &amp; Funding Risk Assessment &nbsp;|&nbsp; By David Akoto</p>
+    </div>
+
+    <div class="login-error" id="login-error">
+      <i class="ti ti-alert-circle" style="font-size:1rem;flex-shrink:0"></i>
+      <span id="error-msg">Invalid credentials. Please try again.</span>
+    </div>
+
+    <div class="login-field">
+      <label for="inp-user">Username</label>
+      <div class="input-wrap">
+        <i class="ti ti-user" aria-hidden="true"></i>
+        <input type="text" id="inp-user" placeholder="Enter username" autocomplete="username">
+      </div>
+    </div>
+
+    <div class="login-field">
+      <label for="inp-pass">Password</label>
+      <div class="input-wrap">
+        <i class="ti ti-lock" aria-hidden="true"></i>
+        <input type="password" id="inp-pass" placeholder="Enter password" autocomplete="current-password">
+        <button class="toggle-pw" id="toggle-pw" type="button" aria-label="Toggle password visibility">
+          <i class="ti ti-eye" id="eye-icon"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="login-role">
+      <label>Access role</label>
+      <div class="role-grid">
+        <div class="role-option">
+          <input type="radio" name="role" id="role-actuary" value="Actuary" checked>
+          <label for="role-actuary"><i class="ti ti-calculator" aria-hidden="true"></i>Actuary</label>
+        </div>
+        <div class="role-option">
+          <input type="radio" name="role" id="role-trustee" value="Trustee">
+          <label for="role-trustee"><i class="ti ti-building-bank" aria-hidden="true"></i>Trustee</label>
+        </div>
+        <div class="role-option">
+          <input type="radio" name="role" id="role-regulator" value="Regulator">
+          <label for="role-regulator"><i class="ti ti-certificate" aria-hidden="true"></i>Regulator</label>
+        </div>
+        <div class="role-option">
+          <input type="radio" name="role" id="role-admin" value="Administrator">
+          <label for="role-admin"><i class="ti ti-settings" aria-hidden="true"></i>Administrator</label>
+        </div>
+      </div>
+    </div>
+
+    <button class="login-btn" id="login-btn" type="button">
+      <i class="ti ti-login" style="vertical-align:-2px;margin-right:6px"></i>Sign in
+    </button>
+
+    <hr class="login-divider">
+
+    <div class="demo-creds">
+      <strong><i class="ti ti-key" style="vertical-align:-2px;margin-right:4px"></i>Demo credentials</strong>
+      <div class="demo-row"><span class="role-lbl">Actuary</span><span>david.akoto / pension@2026</span></div>
+      <div class="demo-row"><span class="role-lbl">Trustee</span><span>trustee01 / trustee@2026</span></div>
+      <div class="demo-row"><span class="role-lbl">Regulator</span><span>regulator / regulator@2026</span></div>
+      <div class="demo-row"><span class="role-lbl">Administrator</span><span>admin / admin@2026</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── App (hidden until login) ─────────────────────────── -->
+<div id="app" style="display:none">
+
+<div class="page-header">
+  <div class="header-actions">
+    <div>
+      <div class="module-badge">Module 3</div>
+      <h1><i class="ti ti-chart-pie" style="vertical-align:-3px;margin-right:8px"></i>Pension Actuarial &amp; Funding Risk Analysis</h1>
+      <div class="sub">Basics of actuarial analysis · Funding ratio techniques · Impact of actuarial assumptions on sustainability</div>
+      <div class="byline">By David Akoto &nbsp;|&nbsp; Pension Risk Management Series</div>
+    </div>
+    <div style="position:relative">
+      <div class="user-pill" id="user-pill">
+        <div class="avatar" id="user-avatar">DA</div>
+        <div>
+          <div class="uname" id="user-name-display">David Akoto</div>
+          <div class="role-tag" id="user-role-display">Actuary</div>
+        </div>
+        <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.65);font-size:.85rem;margin-left:2px" aria-hidden="true"></i>
+      </div>
+      <div class="logout-menu" id="logout-menu">
+        <button id="logout-btn"><i class="ti ti-logout"></i>Sign out</button>
+        <button onclick="document.getElementById('logout-menu').classList.remove('open')"><i class="ti ti-x"></i>Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Upload zone -->
+  <div class="upload-zone" id="drop-zone">
+    <i class="ti ti-file-spreadsheet" aria-hidden="true"></i>
+    <h3>Upload your pension fund Excel file</h3>
+    <p>Drag &amp; drop or click to browse. Supports <strong>.xlsx</strong> and <strong>.xls</strong></p>
+    <p style="margin-top:.4rem;font-size:.8rem;color:#888">Expected columns: Fund Name, Plan Type, Liability, Asset Value, Discount Rate, Salary Growth, Mortality Table, Inflation Rate, Contribution, Funding Ratio — and any risk scores</p>
+    <label class="upload-btn" for="file-input"><i class="ti ti-upload" style="vertical-align:-2px;margin-right:5px"></i>Choose file</label>
+    <input type="file" id="file-input" accept=".xlsx,.xls">
+  </div>
+
+
+  <!-- Template download banner -->
+  <div style="background:#fff;border:1.5px solid var(--light-blue);border-radius:var(--radius);padding:1rem 1.4rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;box-shadow:var(--shadow)">
+    <i class="ti ti-file-spreadsheet" style="font-size:2rem;color:var(--mid-blue);flex-shrink:0" aria-hidden="true"></i>
+    <div style="flex:1;min-width:200px">
+      <div style="font-size:.92rem;font-weight:700;color:var(--navy);margin-bottom:.2rem">Module 3 Excel Template — Ready to fill</div>
+      <div style="font-size:.8rem;color:var(--text2)">4 sheets: Fund Data (20 sample rows) · Actuarial Assumptions · Funding Calculator · Glossary of 24 terms</div>
+    </div>
+    <button id="dl-template-btn" style="background:var(--navy);color:#fff;border:none;padding:.55rem 1.3rem;border-radius:7px;font-size:.88rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:.5rem;flex-shrink:0">
+      <i class="ti ti-download" style="font-size:1rem" aria-hidden="true"></i>Download Template (.xlsx)
+    </button>
+  </div>
+
+  <script>
+  (function(){
+    var b64="UEsDBBQACAgIAEZlwVwAAAAAAAAAAAAAAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHO9lEFqwzAQRfc5hZh9LdtJ01IsZxMK2bbpAYQ9tkxsSUiTtrl91aY0DgTRhfFKzJfm/4cYpth8Dj17R+c7owVkSQoMdWXqTrcC3vbPd4+wKRfFC/aSwhOvOutZ6NFegCKyT5z7SuEgfWIs6nDTGDdICqVruZXVQbbI8zRdczf2gPLKk+1qAW5XZ8D2J4v/8TZN01W4NdVxQE03IjiFXgyG0rVIAn7Ks5glwQz4bYZ8SgZPpx79BeJcx+KXU8Z/GHfwCpEuBH9SgPs+on+xmhkmj8HczwyzjMGsZ4ZZxWAeJh1ZJR3Wr+TCDhhP7lj+hVkU/GozlF9QSwcIVESKRfYAAABQBAAAUEsDBBQACAgIAEZlwVwAAAAAAAAAAAAAAAAPAAAAeGwvd29ya2Jvb2sueG1sjVPbbtswDH3fVwh6T2zntiSIU2RJvRbYDU3XPss2XWuVJUOim2TD/n20knReNxR7SCyR1OHhIbm42FeKPYF10uiYR/2QM9CZyaV+iPnX26Q35cyh0LlQRkPMD+D4xfLNYmfsY2rMI6P32sW8RKznQeCyEirh+qYGTZ7C2EogXe1D4GoLInclAFYqGIThJKiE1PyIMLf/g2GKQmawMVlTgcYjiAUlkNi7UtaOLxeFVHB3LIiJuv4kKqK9FirjwfKZ9hfLUpE9NnVC0TEvhHJAhZZm9zn9BhlSRUIpznKBEM3C0TnkDwiDFElpyNga7iTs3G9/e/WIV8bK70ajUNvMGqVijrY5ZSOiKLN/ebatULcidWfj/l7q3OxiTi06dM47f7yXOZbUwMlwOjrbrkA+lBjzaTQbcIYivWmFivk4pGeFtA59Eo8iqJInoHztjQoKOhX5np2/THtBk0bnbCNQtGzJfJ1Tcj8qSN4n6WSqiLSdS3LY63zYgnYBVhk2wkqh2Mq5pqp9Cztgg1fARi/BWjY0saxtc0PjYGwHafgK0vgl0ntlnBP20Hk/euX9xGt1FogamdFkSQRL8WvTaBI3atW2UHw0eVs2iXTyP4/d6b4BhYLk74dhGLW4sMcPDv33tCTK0PmvRVEytXBcDb8lnDVWxvzH28lgsp5OBr3BKhr2ouhy3Hs3HI17yWWS0EysN+tZ8pM2xqPO6bc+8ndoScwbKLYHmtp9zC/3GaiV5xRQ2PHfUwvO0778BVBLBwj5Id8GOwIAAEoEAABQSwMEFAAICAgARmXBXAAAAAAAAAAAAAAAABMAAAB4bC90aGVtZS90aGVtZTEueG1szVfBctsgEL33KxjuCZIsObIndg5JPT10pjNN+gEIIYkGIQ3QpP77IrAlFDmu0zqd+oBhebxdHuxiX9/8rDl4olKxRqxgeBlAQAVpcibKFfz2sLlIIVAaixzzRtAV3FIFb9YfrvFSV7SmwCwXaolXsNK6XSKkiDFjddm0VJi5opE11mYoS5RL/Gxoa46iIJijGjMBd+vlKeubomCE3jXkR02FdiSScqxN6KpirYJA4NrE+MUCwUMXIFzvQ/3IabdOdQbC5T2x8fsrLDZ/DLsvJcvslkvwhPkKBvYD0foa9QCup7jCfna4HSB/jCa4sIgXV3nPFzm+KY5SSmjY81kAJsTsYuo7LtIw23N6INedcpMgCeIx3uOfTfCLLMuSxQg/G/DxBJ8G8xhHI3w84JNp/JmZmY/wyYCfT7W+WszjMd6CKs7E48ET7E+mhxQN/3QQnhp4uj/wAYW8m+PWC/3aParx90ZuDMAerrmkAuhtSwtMDO4W15lkGIKWaVJtcM341gQJAamwVFSbK9I5x0uKvVXORNQLE3rhrGbimGfOjOvzeR6cIV8QK0/tDxjn93rL6WdlA1MNZ/nGGO3Awnr528p0oWXsZ9zIX1RKPPTVjrZUoG1Ut6MjvKYiMKGdLfFSe+ysVD7hrAOeSjq7Oo00dIXlRNYwOcaKPBXMdQW4q+DhPHIugCKY07w/Xs04/UqJBtyevrattG3Wtc7LSOK/kFtVOKc7vcPTpEl/r4zHupidT3CfNj6D4sGfKY6mOcPFeASeTYhJlJjsxa0piSbZTbdujVMlSggwL82jTrTbVyuVvsOqcluzqbR/WsTAFyVxF/z5CGdpeB5C9FIAWhRGz1csw9DMOZKDs+cHo0ORZeXmPy2A8YkFMH5LqYr3pWqcTot3ydLo6A78LG2xrkDXmDvHJOHuqe7S7KHZ56Z7ELr8vHA1qEvSndEkaph63jqqf19NB5nTE8/ujYLO3knQ5ICeyRnkRNP8QqOfH2jyH2BvWf8CUEsHCDuh3wr0AgAAAg0AAFBLAwQUAAgICABGZcFcAAAAAAAAAAAAAAAADQAAAHhsL3N0eWxlcy54bWztXVuT2jYUfu+v8DiTTjPTrm9g7AZId73Q6Usn02xmOtP0wWABnvhCbZNAfn0k3+SLxJrFLHZXMFnjc3R0Pn86kmUJTsbv9q7DfQFBaPvehJduRJ4D3tK3bG894T8+zH/ReC6MTM8yHd8DE/4AQv7d9IdxGB0c8GEDQMTBGrxwwm+iaPurIITLDXDN8MbfAg9qVn7gmhE8DdZCuA2AaYXIyHUEWRRVwTVtj5+OvZ07d6OQW/o7L5rwo1zEJYc/LIhNHfBcUp3hWxDK78ADgenwArHwsFz41c+vXomUomq5qHgjfnpNKTqqFaWX1QgI3n76KT5+ekMx0stGv5GLjUQCZFg3PP74386P3r5+kxyRuZCyOx2vfA+TLIt8IpmOw2/cF9OB9Uqo/NJ3/ICLYDPCmmOJZ7ogKWGYjr0IbCRcma7tHBKxHNttzCCE8ZBUFXtOqq84EctV3gZ20ojFCsWOmS8SRRTsANLltSmYsGC9mPDz9NXUySOc2WS3+mW9Ui72Ol6TBiu5leaKBgeD53Yrxq+W3HbEj9aWn+Y0tho09Nhs9erobpTRUJWVi7sZ3Q7aj4m6G+MSoVd302oHPh4CrV1N40HxWUYn6VIXGx/QVMF2nHyqIMl8IpmOt2YUgcCbwxMu/fxw2MKJggenh0k9cblHSq8D8yDJw+YGoe/YFkKxNshkL8oKBb70uHGEQp1nepNnw/mtQvSmqsmY1qK3uYzeBG8zeTa/v23bG/RnGARv0N/wbtC+t/QmUPWWX3SL3u7u70ezGcGbrhtG6+2Gm6fi7X42u51LrTOZNU+t3bIGbdWbYTxflGDCTusB8QEOYgs/sOCjbTaMDfhMxFm2ufY90/m4nfAr0wkBn4vu/a9eJpyOHbCKoJvAXm/QMfK3CI0fRb4LP2Q2CEhS89M8cPHjNBznN/BxOHNXFULfVVECpCptG5ULLHvn1nBhcQEZFpaxYflFOTuXpvQDjJ0lcJwPyODvVfmReb+qL0p48Ql6KIeBl35MakpPzO3WOcx9VEl8L08Ed3GRkujWsdeeCyoF3wd+BJZRvEYTi6djMyvIbfzA/garRrfydbomgpZ0InuJRMnF81wE9tFffmQmtUBMXwNz+wCFOde2Z8WOoS7cBLb3+cGf27ka0rTNYXCOv/wMrAzkxragaaGksF9VmBIxT9JTeUpxVokqiotMZdHSHzAyA0MB8+S+xcAwMAwMA8PAPAXMQOnSnXIgdQrNoFNo5C6h0a8MRihO35PJfGEeP9CfOo/fr+rQi4DOxN63SX2JtgGmTW5A27nPQcc5W0IBCIqUZZIuUTbElCmMskaUqZQok3pDWeLp+RgbYcYG/WTs2YNM6xJlaLGr64TpjLAGhA0Ls6LCJGN4dcbitdNOUqYSO6XYJmP/v0nZqKtx1o/Rv1ucdXY0I98vWdd8KffMK85j1avz1Y+RTOsSZX0YyHRG2Msi7LkHMamwHDq6OmEdHsWGxIG/RJnMKKM9KzHKTn5SYpSdPJiJp41lpI2SFzjvL94CSqv+Cos0Kmcy5ZH8Kpz1YWImKZgxjTHWhLHCBqbOGGvCWGH/UhIZZU0oK+xfohsBo+xxymgbmIyxXswwesGYRuuWfVnIuGq3vP4uSU+msaNOhVn/SNMZZ6cHWqtbci+ENI1xduqmXAcGtF7cN2nfLmALjU0WGptslb/khcbCJoBU2JxjS9pHONMYZydzpjPOzvpeHuOsEWdJpjvG2VP3zhln5y2f9fQ3Ji99ZaMP3wRiX847I8Z6ydhlQkxIf91ayFmT/9JV5QtSDmWGm/B/osSxToGyxc52IttLzoS6geG7rpmVR3t+BQOFasD9I/6bG6klI5VotAsC4C0Puc2oZDM4ZlPypZXsRiS79yBAzZWb6CWTJC0dJnM6tvarUhYpC/GOwpKYba+eXK+Wf29RUFKyY2Z5AKuZs2rJsHDSRnIyrBjs5RDjxIONET+SLOzSiHHOzsaIH0s4dmHEOP1nuxyjv2HqCx7RyLQHlpGewpoMcktXNThqqxqDaiOK6B9Zg3Q0PzQENBskJ2u0I9g0qiZLK1uvjWajUW2QnKwxRPSm+SHb6PBFvlJdRxkqKYymWQKrGpx8r6pRVVGk1UbDhlNnVjU4OWNzrumtTY+Q43FAa9NjEUJrU3okZtkma6jzrJdVDR546leadfB6a1P9xDpivBm02MEpH6sanPW0rqHZIP+0HkzX6DpNg2KRHKOqmuR/rSFQ0Zukwclk69ej6+SIF0VFISNAGWjJGjyaN++nOJ9tTYPvZpXxW8jGdQH/bw3T71BLBwgsGRqqvAYAAPJhAABQSwMEFAAICAgARmXBXAAAAAAAAAAAAAAAABgAAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWzdXW1z2kgS/n6/guLD1u7VLmhm9Oq1fRUb8Wa4bG2STdV9U4ywVQHECtlO8utv9AbSdCPNuTB1o6SKQOthXnq6e3r6UcTlv76tV51nP9oF4eaqS3pat+Nv7sNFsHm46n76OPzN7nZ2sbdZeKtw4191v/u77r+u/3H5EkZfd4++H3d4A5vdVfcxjrcX/f7u/tFfe7teuPU3/MoyjNZezD9GD/3dNvK9Rfql9apPNc3sr71g081auIhk2giXy+DeH4T3T2t/E2eNRP7Ki/nwd4/Bdle09m0h1d4i8l74VIvxlIY4yK7s2yM6aG8d3EfhLlzGvftwnQ8NztLpO5V5fovo61oiBp/qc5CsFC0aW9/LzHLtRV+ftr/xtrdcU1+CVRB/Tyfcvb5M2/8j6iyDVexH83DBF3nprXY+v7b1HvwPfvxpm16PP4Z/cEFxuX992c+/fH25CPh6JCPrRP7yqvuOXMyZkUBSxF+B/7Irve/sHsOXIR/g08rbFe2lwlEULGbBxq9K/wxfbsPVmGuDG+pVN46e8gv/8bnaCkEUPDzyMc78Zbz/dux9+eCv/PvYX5S/9/4pXvFePnxffwlX+wYW/tJ7WsXJGHh3YVTIn/mQr7qbRKEr3mS4Tbq49VerZKLdzn2CnfD2Tb3b+RGG6w/33oqriWha6fO/06+L0kShM+97+JTqJb+a+NaXMPyaiJJ2tWSZ0lkkCt56iR/mo+h2PC599g+jOXzOvtrZ/Z0vyWHFkobL74u1GaY2wxc71wTXwudgET9ede2eaTmmbRl7LfE1GfuJxvmgufQHX4nic677MFPyzH/2VxydDqYs461nc+tXOr++5Ardpa+JalfedpcsXt7o/dMuDtf5qLLleQwWC3+Ddpv2ufa+8THyf4NN+u8u/p4sT6LorJnUUE/bHc27o0h31D59fyzvj2H9aafvT8/705H+yBvMjxQKNbAOzTfosNAoOa7Sfmao2Xbhxd71ZRS+dKLUyLJ+M5ved5U4B9PACDJs4T3ZIMGowNT4jJO+Ep/fpV3y7+649Plau+w/J6PLETcFop8LbkXBQBS4omAoCkaiYCwKJqJgKgruRMFMFMxLgj5X7l7DtEbDxOglceqkSqbpOGhJyURQcoHYK1kUDESBKwqGomAkCsaiYCIKpqLgThTMRMG8JKgomdUo2eqdTsWVTvU63zllr9nC6uncWWlhqbCwEMGqiFuI0KuIAUQYVYQLEWYVMYQIq4oYQYRdRYwhwqkiJhBBhHAyRSCCM9whEEGtMwQi6HWOQA6KrRiNURcOnJMbjZEOTE8HtkGjQYYwykMXVvw2g5hliLDkgwxilfqxDU0T1sOFKIcC1DBD2XvUkmeK3n5ik+HPrvHTQ/y79uvA6LvGP3ki+utPfz+F8e/Z6y+X/WXWdI85hGk60y2bmsK8R1kvTmksRk+Y+BhimIiZQAwVMVM4b6icuwxEtLKaBb+Z5Zh8C40jTDtD46qsjopufk2v/7SKf7cLpY0no7F48aDSuTuYfJpXWpq9/5wr+pdC1RlK8Il8rDBYm+d1ATMbByuvkOADOUQvq14ISLc5puIoQkgamGCddWjfLoLSoBeYjV5g5l5g9l3zqBcQTTDGkQkMVnDmMUQIu8QEIqDRw2lCXdyZ0OipgJmZMkZvNhi9WWf05muMnosEi88HagKLt85r8RYI+sJ+dWOBoE+F+HhrgaBPBbcZWGCFTQbNHUEh5m41mruVm7vVd63/wdwtJM5TMdBDkKCxCUQI2pjCeTID2LuF2LvQ1cySsXerwd6tOnu3TmPv1rEIb5/X3m0Y4YWAdWPDCE8FzK2NRHgxz7HBIhMKrdlFYARu+UO70ejt3OjtvmvXGL3ey5IczTYdQ0y2bRjO+bFT8AAIYsBNJhAkOgGcuAWDvi2R6dgyTmA3OIFd5wT2aZzAPhb0nfM6gQOCvrB6Nw4M+mKm78BMX8xxHLit29ABIIohQd9ptH8nt3+n7zrHM33WY+U/gv07MOEBmT7E6CDThxihpymcNYFbgCOR8jgy1u80WL9TZ/3OyfJ859gukEzxnB6Q9CfuA0L8vikwlY1AAN0WoIqriMlPDqqEOuTIi8GgvwxzWJ0rEC33BaL1+Yfj3mD2iMFs3cxehXGP8p6c44FijEAY2DEmCAoeApDp63BDKBRemxYVoHqnIFqDV3A11rhFdvUkflGMF+4MpK7q/haOQcDeYIl+QeDmYIluQZrrQDmmUuLBvALCbMwrSLNXkMIrCPcKUpMjWT3H0Pd/Ra8gyDEBJEkIChaEEBDiF1ABBtwqclR9plSAGvyCNPkFqfULcppsqRgsslvUEiVv4BQU7ha26BUU2S3EwlABqq0M5aDKehPELxAYcm7IYbV+QQu/oNwvaF2V1KKlv6JfUCR5AsdnBKXD0wOCEhMoZP5Jdim6BZVIoQpQg1vQJregtW5BT7dd0KPbRR279RaewcB24YiOweB24Yh+wZorSDmmYR9wEZiDHCdyWK1bsMItGHcLdtwtrJ5V+mOLbsEk2AMEJFaVEIh4okbmnhSVRZdgMhkUk3IJ1uQSrNYl2Olcgh3dLOq417dwCR1uFiLbeFOAyrsF00Sv0CWqTDmoWj9CykwYTsP2C73ZMfTCMXTuGHptrckyiaPp6SvIo/Tmg/QYAQHHgBDgGHDyJpJC6TIplC7lGHqTY+i1jqGfKIXSj24UZyaXCcIui/QygfwyE6kGghDMIIGCHCpDyAYMhjlEM8dMCpKZGNwhamhmnunYhkX07FUsPhHID4t0GwIR+TYEgpwp4NwJkjwhPDNMnqSIZtLENJNaqpmcjmsuxovsFGdmmwlCN4t3lNwQhHBmVPQKhHGGCRRkWU1YcXcxGOYWzaQzKVhnYnK3qOOdWU+zTIey7FV0C8ggI7QcgkLO2zJkNKIAhmRRGB0NsigpPpo0EdKklpEmJ6KkyVFOmpyZlCaQlRZvo7ohkJcWq/m3BBLTMH+CXCxSdHURGHLX0pA0c9OkIKeJxb3iOD3tEJ486ZZm2DZlhnhkGhGMrAZOgZDVyGEbIayhV0AF6MiOgZDWMIWSYq1JE21Nanlr8iriGt8xjpLX5MzsNUHoayLy1wQhsJlIYBOMwQaJFKRodViSdzEYcq8eaaawScFhE5v7Rj2LXXeygOSziVRoZcjuCYIClSg4f4psGAiVDZMpKS6bNJHZpJbNJieis8lRPpucmdAmkNEW70y9IZDTZiKnTSCpDdMoyNwid6a6CAylLZp5bVIQ28ThTnGc2k6cosRaAKeAnDTwiEbaeoJAwGEbzlxHDtsYtw3yJylymzSx26SW3iav4rcRdzjKbtMzs9sUYbfFxOemAFW2CZHeLkC1JSgKiVustOQiOAdxCdrMb9OC36Zan3+oZfKK03byKrgEhbQ0crsTghK9AoGIXoFM3oTsdqHv2vypANV7BW1it2ktu01fxW5DrygGCzcJemZqm0JqW1TtDYXcNhO5bYpw22LmRCFnyxzEIyBMh1TfkDZz27TgtinhHnGc23aMHqHEMfIX8Y4PCglpeAMUAoJ3QCEgMW9CZk8JdAmE2AZ5E5UitmkTsU1riW36KmIbPVLQo9w2PTO3TRFuW/wPDTcUIbeZSG5ThNwG2RNFWGvkuI3ATORIQZvJbVqQ25Ryx6ghtxlPnmxmW5pjWpYOHAMS0shNHwgKuRsKQcHzNqIBWMO+oxi9LWZRVIrepk30Nq2lt+np6G16lN6mZ6a3KaS3xVB/QyG/zUR+m0J+G2ZRCL+NnCsQmAV3liFt5rdpwW9Txj3jOL+dlGctx9JNmxk6IC0oRm+D6iyCgtVZBIT4BcJx69AvEI4b5lFSHDdt4rhpLcdNX8VxI3nUUYKbnpngpgjBLW7INxQhuHWR4KYYwQ1SKcjdWsjtUAjMxA4XzfQ2LehtqnO/qKe3dUL2RVrRMSAtLbJ5CERk8xAI4hNw7gzWZilCb8NESorepk30Nq2lt+mJ6G16lN6mdVTem/0vf1rHk1DyBg9wyCvTVtnLwDMc9qDDUxyAaFCIjnnGh0/znwfGBXeKvf3rFJ5gXZl2XOPCLbdDYDvDoh3nSDvv/nL/fDdyfx4aF8NSW5rW0xyDcpfkx30TbFZZo1RraHRkXIwOjRo9w4apnmRTY+NifGiK9Uyw60k2NDEuJoeGaE+8L3kqo/mpcTE9NGJZSJTIh1N6fgkUzSuiqg+cufRLs6obLT/FRMzebw6ggwsA0QCKXCgaQtEIisZQNIGiKRTdQdEMiuYVUfXxJrW1xjd4iAzLCjy08qQQka09gPYLAEUDKHKhaAhFIygaQ9EEiqZQdAdFMyiaV0TVBagta73FAmS1BFpJtURS8AA6LAAQDaDIhaIhFI2gaAxFEyiaQtEdFM2gaF4RVRfg3I9RYvmjhspprBidbw6gwwIA0QCKXCgaQtEIisZQNIGiKRTdQdEMiuYVUXUBak/pb7EA2dmIls/Xush3HECHBQCiARS5UDSEohEUjaFoAkVTKLqDohkUzSui6gLUngjfYgGyRJxW8lCxtn4AHRYAiAZQ5ELREIpGUDSGogkUTaHoDopmUDSviKoLUHt37VssQHZTI7XLCyBWcQ+gwwIA0QCKXCgaQtEIisZQNIGiKRTdQdEMiuYVUbYA/dJzC9d+9JA+M3THFfe0idOzb0l8eKprmsaKcnoxp6jcurjN1hxccS6SzAy5wrSLJGXAriQPlUX7Z3wADB0BYxeJ92NX9IvELLErRvHw2v5BL1yR4WYRJE9g9VaZqcbB5qF4uurQSAxs+efTyu/E37f+Vfc+eQLrrtvZRkEYBfH39OmB4daPvDh5suzK3+0+Pnqbbsf7Ej777575hYfsGZP+30/eqiz4Esbc4NO3/Pv3frI+/H3kbb6mb2L/G5d0O4tvy+Jxscvs4brXNj+0FO+5facDbBwoKw/0ix+/+P5bjJMcG2fxxnF6ziuGr5eH/xD5XuxHiarfR24y4jeYCS3NJKXl4Jj7qPk0WNVMwqqM8mz9N5pg2aTEOtUrVsg8x5gZGHO5ePaKUVvnGDUFo97X905mVkOz2axsVYKVo3awSmrMbYlWEmaVVMuVC1eEKhmvCGtNwLIkLEtXJWIRQ/GQZbYnZMkY1ln2/VOHLFvNkOW0JmTZEgdCTZWQRYnaIYvS9oQsGcM6y85/4pBFdSVDFj3LAfwsIcuRsCxTmZBlKR6y7PaELBnDOsvOf+KQxTQlQxY7yyH8LCErpSmapqtO4V3xyjtrUeldyrJULL4zNavvrD3ld0IkTEuZAjxTvAKvay0KWhKWpatYgtfVLMHr7SnBEyphWsrU4HXFa/B6i2rwUpalYhFeV7MIr7enCE+YxA00mipBy1C8Cm+0qAovZVkqluENNcvwRnvK8ESXMC1l6vCG4nV4o0V1eCnLUrEQb2pKBi2zRYV4iVuVTWUK8abihXizTYV4GctSsRBvqlmIN1tUiJe4Y9lUphBvKl6It7QWBS0Jy7JULMRbahbirRYV4iXuWbaUKcRbihfirTYV4mUsS8VCvKVmId5qUSFe4q5lW1MlaNmKF+LtNhXiZSxLxUK8rWYh3m5RIV7ivmVbmUK8rXgh3m5TIV7GslQsxDuakkHLaU8hnkrct+woU4h3FC/EOy0qxEtZloqFeEfNQrzTnkI8lbhv2VGmEO8oXojnUaNFUUvCtIimYimeaGrW4onWnmI8lbh3mWjKVOOJpng5nmgtqsfLGZeKBXmiqVmRJ1p7SvJU4g5mUn083f916CKKF+UJaVFVXs64VCzLE6JmXZ6Q9hTmqcR9zIQoU5knRPHSPCEtqs3LGZeKxXlSfeCcOqGLqlSe5+PexO+3yYVd59H3Fly62/94wUMULGbBxkckH/y4+DmDRz7zH+Em9la3fNR+dPgZgw6fXxzcwwt93jOf+NyLHgLe8cpfJrNNfz8hyn4pIfsQh9skEOyVw98mg/SjBGBwT+Y5H2UmpVryf26XYRjjl/L++KCftp2txxX8Ifjhp89j3vHh+XkZaRnEH8PPwSJ+TLtKPxY/3cA/J028j9LeF+HL5uOjv3nPZ8iXOwr4BL1Ei1fdbRjFkRfEfNQr7/7ru83i82MQ+3udLCIvmW3x+xDcgG7D9Zp/n2t5E24qCh1sg+TBTdpBkwfJfbgNkpVJf2Qg08owVUBnESyXXNubeBhEu0NXe/H7xcJ9PvxGxfVluFiM0wa4oZTe87dZi5l4/77cGf/4EkZf059nuP4vUEsHCJJBwr9GEgAAobkAAFBLAwQUAAgICABGZcFcAAAAAAAAAAAAAAAAGAAAAHhsL3dvcmtzaGVldHMvc2hlZXQyLnhtbMWaXW/bNhSG7/crBN03FmnZkgLbxeoPbUC3DEu7ArtTLDoWKosaRTtNf/1ISpalw2PDGFLvprGOHvPjPUenbyJO3n/b5c6BiSrjxdQld57rsGLN06x4nrqfP63eha5TyaRIk5wXbOq+ssp9P/tp8sLF12rLmHTUAEU1dbdSlveDQbXesl1S3fGSFerOhotdItWleB5UpWBJar60ywfU88aDXZIVbj3CvbhmDL7ZZGu24Ov9jhWyHkSwPJFq+dU2K6vjaN/Sq8ZLRfKitnpcT2eJi/pOOx7xrfF22Vrwim/k3ZrvmqXZu4wGUW+f3wT9byORkdrqIdOZosfBdutrdrlLxNd9+U6NXSqlnrI8k69mw+5sYsb/QzibLJdM/MZTleRNkldM3SuTZ/bI5OfS3Jef+B8qcLw9mE0GzZdnkzRT+dArcwTbTN2fyX089DRiiL8y9lJ1PjvVlr+s1AL3eVIdxzPBWGTpx6xg/eif/GXO81+UGqpQp64U++bG30zJdgyI7Hmr1viRbWT7bZk8PbKcrSVLeyM+7GWupnl83T3xvB0hZZtkn0u9CDUfF8f4Qa156hZa0VyNyUs9x5zlud6p66w1+6uaYOy7znfOd4/rJFc6Ec/rXP9uvg6jWtGPySvfG2Gau/rheuL8qw7pcT2dJ7MNrXCZ6AexWYXrJCp6YKfVnK7rrzrVP01OTinTA3c/H5OzMkWjst0ooVT4kqVyO3XDu3EQjcNg1KqkkvIL05KrRavod5WK43UjNK9F/sgOLFe0WUw3pkav9zboTT6bKEEr86+WNk/KqpO99b6SfNesqk7PNktTVqDTmjl3yTe1RvUzK8zPSr7q9Gih62HqUn3b+cbNfBSZj4RvP1/QzBcg81HfpL6Wte5uiUxmE8FfHGEkqWetM9BOpFOppIHz1+wx1/USrTVZG1P71XPpCq3MlOq7lYoeZn40GRz08hrkwxEZNIE5DCxgYAkDKxiIO4GB2ne7eXph82R0pwv+TfdPzTpoZ/8jD+z/iLT7h4EFDCxhYAUDcSfQ2//wwv6Du7fbfW9S/5Lo0RvOWmvu13uPuqITIHrLtKpbkYUVWVqRlRWJu5GeCqMLKtDg7UtvZBYy7KpAgQoIMuwjcwTx+8gCQUZ9ZIkg4z6yQpCgj8QIErZIT+vxpYoL31jocb0sr7su2OQaptsIx6ARzDEG1O0CY0BWlxgD0rrCGJDXuGG6zWs8wvUObql3YOs9BtX0IUD2B8ppjjEh0BtjQG6XCBOA3K4wBuQ2Dmy9A4rrHd5S79DWOwD19CFE9gfqaY4xoFEsMAbkdokxILcrjAG5jUNE7wjXO7ql3pGtdwhNQ2TvLwT1NL+CWVzBLK9gVlcwcWTrHZ6pb+LdUnA9m6U4rPAj1NsiLHEUgjWOQrDIUQhWOQrBMj9CPd3P1Dn5X/whubFBJIhDjOATRmyLaIcWdmhph1Z2KCZnfSK5tVEktq+KoF/GGAqLH2GGsPYRxoeljzAjWPkIM4aFjzDBmbq/aBh/QAUinjEKoeaIAYsiKDoCEc+DsqMUbPRXUaurqBinzrX7i/7xB8iPWEjiWR0fMW3Es1o+Slk9H6Wspo9SVtdHKavto9S5vn/RUP6ABCCekhCrBSMujhBoc3CKwgSg1BAmAKV8mACUGsEEoNT4TAIuOswfkADEZBISwAQ01LBHhTABKBXBBGAU9WACUMpqQShFYQJQaogngF50nG+fAIp4TkJBpX04Uv6l7j5HKQpbEE7BFoRTsAXhFGxBOHWmBdH/xXrSG1tPilhPMrT+JGx7Tzu0sENLO7SyQzE96z3prb0ntT0aGULziULQfaIQtJ8oBP0nCkEDikLQgaLQGQtKb2xBKWJByRB60CM16lHQhKKUD00oTkETilMUyo9SQ6g/SvlnEnBjE0oxE+qPYAKQvwoSfwwTgFIBTABKhTABKBXBBGAUfLcV4xQ5k4Abm1CKmVDrHQnFbJz1mgSloCVc4GNZ/QelrAaEUlYHQqlzLejGJpRiJnRktSDMxsEXLHOUgq9YFjhltSCUsloQSlktCKXOtKDhjU3oEDOhY9iChpiNg29c5jgFWxBOwRaEU7AFoRR88xLjFGxBg845iR0Tz+ZETaWU2xdSv7rtRE9nnszxAhin9zHF4v597GNxom4Q9A5Vd5qzHKclzSalyAr5UJozcM6WJfrwXtUWxLN1pKqNPLK2RLZcZN95IZN8zgrJROdEyoEJma3tG4P6gNhviXjO1MS5OXflGUco6uqrLyQvzYGPJy5VZZqPW3OUSwMj9duj+j2fDseUer76z2HDucRvDdoDafvSKZOSicfsOzOvYqrOgStzUK05P0Oay/agkuvoIR6EmT3lL8WnLSse1A7VQyIytUFzknDqllxIkWRSrTpP1l9/LtIv20y2Z9+cVCSdU2ZrlYc53+kjiZU+J1b0BF2UmX6ivJOSp8ial5nOjCmcWpWVEcBJs81GqV3IVSaq01Rt+CFNl4fTcz+b8DStT8ip6uh8Vh/rEetw+7k7mbpsz3PO/gVQSwcI/EeleGwHAAATKgAAUEsDBBQACAgIAEZlwVwAAAAAAAAAAAAAAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDMueG1svVrdcqM4Fr7fp6C4mEpmuwMStoGM7akkJtupSidT+Zmu3TtiZJtqjGiQnaSv9iH2CfdJ9kj8GCRg0z2xL7oDH8c65/uOEAdxxr+/rCNtS9IspPFERyemrpF4ToMwXk70x4fLj46uZcyPAz+iMZnoryTTf5/+bfxM06/ZihCmwQBxNtFXjCWnhpHNV2TtZyc0ITFcWdB07TM4TZdGlqTED8SP1pGBTXNkrP0w1vMRTtO3jEEXi3BOZnS+WZOY5YOkJPIZhJ+twiQrR3sJ3jRekPrPQLWMpxbiLL9SjYcGynjrcJ7SjC7YyZyui9BUlq7hNni+pPjnRkJDoLoNeaZwOdh6/haWaz/9ukk+wtgJKPUURiF7FYT16ViM/0eqLcKIkfQzDSDJCz/KCFxL/CW5J+wxEdfZA/0DgPKyMR0bxY+n4yCEfPDItJQsJvoZOvUsxE2ExZ8hec5qx1q2os+XEOAm8rNyPAH+Iw2D6zAmTfSOPl/Q6BOoARN1orN0U1z4FwHZSiANlyuI8ZosWPVr5j/dk4jMGQkaI95uWARu7l/XTzSqRgjIwt9EjAcB/mha4luIeaLHXNEIxqQJ93FBoogz1bU5t70CB6OBrn2ndH0/9yPQCZlm7fxG/FxGuaLX/ivdCGGKq/zmeqL0K4f4uCbPk6DBFU58fiMWUeiaD+iW7KLZnec/1bJvRU52KeMD14/L5FyKSQPZLpQAFb6EAVtNdOdkZLsjxx5WKkFSPhEuOQQN6HdIRXleCE1zka/JlkRgLYKpYzB6zs1oOJ+OQdBM/M+ljfwkq2VvvskYXRdR5elZhUFA4la3wufaf4EY4W8Yi78Ze+Xp4ULnw1iYS/O+/nDhD7f4w+b7+xsU/qw2f3vgNyz8DTv5GXka89XUZ/50nNJnLRUpyL3mGa8c8aljmYr/3LacW3mISkwKMeDLffE7IhMu4bcZoNspsvHY2PL4Cpvz0sYogAsZmMmAVwMMoFVxwz3c0PCE3z/vSg+LOHCDniXRK20qejIwkwGvBjToWT307JP3I9dwOujT1H1Hr7mkg5y729B0IGlaGVWiKshMQbw60qA4PCzFoYjDGtUoypOmMLHrKgybNheFjbOjrCBeHWlQHh2W8kilLOd01EJ5JFEeKZQVxBt1UbYPS9lWKSNbyuG53ULallnbCmsF8ewu1s5hWTttrG2JtdPG2pFYOwprBfGcLtbuYVm7baxdibXbwtoxJdauwlpBPLeLNTIPS5v7k3kPZdqlUZM3kniXVjXiKuQ1oCb1vrJmH9RRS8odpbRBbdwtmTtSuSuQ14Ca3HvLnj1wx23c5fW8tGpylx9ipVWduwJ5DajJva8m2gd3q437SOZutXG3Ze6Wyl2BvAbU5H7g0gwN2rg7MveByl293QcqdQXyGlCT+oFLNtRSsyFHWerayjZXXuKRWripkIc6Szd04NoNtRRvyEUy97b6zcUyd7WCUyEPddZw6MBFHGqr4ly5WkdtZZw7kLmrdZwKeaizksN9T/e9vf7hAz9YMWp5AXTlunlntXutVqCZCnkNqEm07ymK0R42D9oeo678KCmtCj1YCnYLzZ/71XBXl0dnN7Ojq/ubx8/n3t3RuX38YXfiHH84d35Zst9MOLCNc+dXZJoffvm2oew3L2Yk1bZ+tCGZ5j/RLcnx47Gx4NGo16UpjdWntwp5uPPpjfue3nvRvO3x7crvJ4XVwPxpzbnoH8/tQuemqrKGahWgQh7urAJwXxWwFw3bygBXLgMKq7+mof3x3HmThmo5oUIe7iwncF85sRcN2+oJV64nCqsB6tPw5vahpiHGoFtdsQ9gAihfASa7O//y8fr6n9rl483Mm6l2Tmn25ezh4pP233//R+OWdw37/M/F3dXD1cXZtTC69/707jwYWLE+Pu7KnFoMqZCHO4sh3FcM7SVzLdUQNk05c7nVAL999rudq7bbXLX77wS1wFIhD3cWWLivwNqLni0VFjbl6rKwGlh/YTU5EsvJ8Y+IqVZsKuTh7oqtb/NtL2K2bL9hU96VKKwGgz4xpbn4KzpBuNAMbvWmbADIyqm7dyrk4c79O9y3gbcX5Vq28LCpfMtxf0I588Rxf0A5dQdQhTzcuQdo9b0l7EM5q2UTEJvyblBh1a9c8wZGw/odjEaNM5uXB2j4d8Dh35sKLUvdYlQhz+rcYrT63oT2omzLHiM25VehwupHlG0sjaJiOLf5mmgaRzVNj98kqrp3qUKepe5dGrUv02uSLkXPRAZibGLGPzrW0F1Xi/jiK+P41MNt+ODUG7Taw0A4/3a8cwyR0jgIeYuHH+X5ZWG8LNs3eCkGJou7TUQ09pqQiT7nPR6ZriVpSNOQvYrvwDQhqc947wr5tuHtKuKt6WwL6DL/SC/wOvBEGcwRcQg/nhNOH45TP/4qDhh5AUTXgpcFbynBPL158860q5aDVBUWkCkR8/+N3TpE7JYSe0+B+RMkBocgYSok3lgDtxEyWmfddAycYnabiMY6bUV83hGYVcvKUunTqpB7Ui00K1DlO42ZH10Q/iJfazsB9iycqxeMvOvss58uQ3AciWYuU6xsab6G5SeMJqKro5QODleiP4wbDBFyEDKxNcLwHIDiaEEpa79kVF1um0RLfJD/PvxOxOe7rNbFJbrfiiYZVJxW3U+QNRjiNhXeA/ocP6xIfAsMYTKkIRAU7YkTPaEpS/2QQdSRP/96FgdfViGrGuq0IPVrrWt8cl3QNe9zzHjzWdwQdJaE/Elr7pTcIXOahDwzYoXJVbkUAmhBuFiA2jG7DNNs56qCb4PA2+6eHtMxDYK87Q4mSu0YDvMRc7g6rjuD06pJdPo/UEsHCLOzLzpPCAAAaCoAAFBLAwQUAAgICABGZcFcAAAAAAAAAAAAAAAAGAAAAHhsL3dvcmtzaGVldHMvc2hlZXQ0LnhtbL1Z227bOBB9368Q9N5IoiRfAttFk2y2C6RNsWm3wL4xEm0RkUQtSdtJvn6H1MW6UEaxSPQSS0Nq5pwZjY/DWX18zlLrQLigLF/b3oVrWySPWEzz3dr+8f32w8K2hMR5jFOWk7X9QoT9cfPb6sj4k0gIkRY4yMXaTqQsLh1HRAnJsLhgBclhZct4hiXc8p0jCk5wrB/KUge57szJMM3t0sMl/xUfbLulEblh0T4juSydcJJiCfBFQgtRe3uOf8lfzPERqNZ4WhBvypXGnxcM/GU04kywrbyIWFZBG7JcOssOz2eO/p8nLwSqB6oqhWpnWfQrLDPMn/bFB/BdQKYeaUrliyZsb1ba/zdubWkqCf/CYijyFqeCwFqBd+SByB+FXpff2Tcw1MvOZuVUD29WMYV6KGQWJ9u1/cm7vEILtUXv+JuSo2hdWyJhx1sAuE+xqP1p4x+cxnc0J13rX+x4zdLPkA14Ude25Ptq4R8CaasNnO4SwHhHtrJ5WuLHB5KSSJK44/F+L1MI8/CSPbK08RCTLd6nUoGAeIzX9gNgXtu5ymgKPlmhYlyTNFVMbStSe/+EALPAtl4Zyx4inEKePNdt3X/Vj/etKqN3+IXtdWKqVdVcj4w9KZPy66o6aRoqwwVWjVihsC0M1gM5oTndl49a4t+qJqeSKcft67o4t/qlgWpXmYAs/KSxTNb24mI2X84W87DJEhTlM1EpB9BgfYVS1PdVolmZ5DtyICns1mDaNvBecnM6wTcrSKjQf1VqU1yIVvWivZAsq1CV5UloHJPcGFbHzPAzYIRPmutPIV9UeVSiSze+q1LztvFQFQ8Z4i10PKekWX7bYIk3K86OFtcQy6hlRppAKrUAtR+/3FvnvoQ4wDQgBnxVLPXGCB0SnhVgPWyQO1s5B4Wv2nNV71GgAWMDFJ0B6oUX6mV5U6xI40AdrPMe1npPH6t/Buv84u2QdoIG5xK0fMOoZX4CzT0IOwla9BJk3LRsNnXwh2fwo/nbFzjU2NQ7fsLmuT0C5aZg1tnkmQnMJiYwK7HNO9hQj0C1adHZ5JsJzCcmMDdVIOgRmJsqEJoJLCYmsBhWwFv2v9AWpgrMzASWExNYmirQ/5ZbmiqwMBPw3IkZqIDDLlj2RcU1FAG5IxzOaeK7cPAMZUBen4NnqANCIxzOyeW7cECGOiC/zwGZ6hCMcDgno+/CwTfVIexz8E11GGlo75wqvwuHwFSHfkvXu7p1GOvpqZXZM0kzGvS0SZv9sZ6eWpw9kzr7g542ybM/1tNT67NnEmh/0NMmhfbHenpqifYMGo38QU+bRNof6+mpVdozybQ/6GmTTvsjPY2m1mlk0mm/39PIpNPBSE+jqXUamXQ66Pc0Mul0MNLTaGqdRiadDvo9jUw6HYz0NJpap5FJp4N+TyOTTgcjPY2m1mlk0ulgcMBg0ulgrKen1mlk0ulg0NMmnQ7HenpqnUYmnQ4HPW3S6XCsp6fWaWTS6XDQ0yadDsd6emqdRiadDgc9bdLpsN/TTuuYMyN8pw+oBcTe5wq93bKeRgj6xLFvR5dX5eneyc1mVXCay/tCj4GshGA1vzrNEHaDqUJjeSBNYhLG6SvLJU6vSS4Jbx0CHwiXNBouOOWM5AvmOwqBUz16cHUleJnz8kayQp+xPjIJ9dCXiZ5mqA2h5y08z4XfNvDvr0r2ljFpXnKamcy+sApcEP5AX4k+oxCtmYOe1VRH1l5125zV25Zycc919Jgd8+8Jye+BIbwanAJBPUxb2wXjkmMqAXWKo6dPefwzobIZ/1gxx61BSwR1uGaZmsoJNSrJOwm9KajqBfeUyZMlYgUl9fFymZVbnQArptstZDuXt5SLU6jGfB/Hvx9Ob/tmxeK4HBLB29G6hsvSY2lurtvB4LYZaW7+A1BLBwiCzDSLlAUAABYdAABQSwMEFAAICAgARmXBXAAAAAAAAAAAAAAAABQAAAB4bC9zaGFyZWRTdHJpbmdzLnhtbKVc704jRxL/fk9RItmIFWCwWVhYlo0GY4gVGyPbbLQfm5m23dnxjNPdA2vpFOXrfc5JeYJ7hnuAvEme5Kq6Z8Y2IVE19yWL7eqequr686vqmrz/9ss8hQepjcqz861m42ALZBbnicqm51t346u9ky0wVmSJSPNMnm8tpdn69sM/3htjAZdm5nxrZu3i3f6+iWdyLkwjX8gMf5nkei4sftTTfbPQUiRmJqWdp/utg4Pj/blQ2RbEeZHZ863Dg+MtKDL1UyHb/pvW0dutD++N+vDePeadWYgYn477GKkf5NaH/uDyrteBQ/jjl3/Dbedm1B3cQNQe30XDbtSDb8R8cQZXdzeX3ZtrGHZH30N0E/U+jbojgH+C+wUuo3EE407/theNO+/37Yf3+/TEv3nqxRIuxYNKIPqc29zt1Mms1JAIK0BlsJRpmj9CjP8Y93OUpjBRmchiJVDRIi2kIcK70SXYWV4YVK2B7a+/EYvcnB0cHLxmMfIVi+qqyBK4EXPJor5NRQbj5SKAOjJGWvPNV82Ds2ARbj9CT4l7lSqr5Av3IAHRUmEorMr9Fq94Ky+VccbnFuFyCdyVI5EKvXTrrnX+aGfsld1skhKjWfhDoywr0H7aeWa1um+8TFv9XFuB6vbMj8V9yjvqoTKfK5ZR26w138slXCl3Ooa14MZpBmW8lRkFI3DGG/EOU6KLyQQuZIZ/WZ5Qt3utg+YbFu1YxjPozBdpvpTovpdtIOsPYq08uYKE5BnLcAStg9Yhz5eK+1TFMJKxzTV8t7zXKmEtDCC9jvp7pzx9fSdFamex0BJ+yPVnzC5wecEzUZEVExHbQpNbo6JHlFV4ZtrHDBKrBZqQl8pZEGtlJyliZ34bxsczI2mFSqGbJYWxGtNDm2dRWmRmgf5Y8co2qE4m9XRZHfXlBZ/VqzoNjfALFTtL5h19jgghm8usZjfgWNADEFHIcNX28qkyVsVhDndny4wSbAV9lZHRrTTLfuZYpjLO5ybQYG9zdNqVYgJ88Uqha3mMM5QmLmSQIVyI7HPpXmwRbwfD8dWg1x3AeDCOeiPYh+hjZxhdd0as9e1Bb3A3hF7nuoPIy7Pevbm9G8P1XfeSh74A4NM6vjqHAn9BNLUoLGzLRFlKabxciHtdaykz3MRHqyVsb6AJ+ONf/4HmwQEzQeN+0fweuTmHH4TFdPFkt5ODP3759fSUv9sQk8Y5tDXacowu+2S7b1J7hnvyt3uy3JsO5nXwOR1EYfM9fFBcpIRLJjqfe8XysrdTp1gCAiI6F1QoBgy/M34FZibc07EoACoFPOxb8qBPDeqj0eiufztGpD9ysH9EsH/c/dgdf6rRPRMIJUUq4fAddOf4m4V8ApR0hKboKIwp5gtKBwbQLRele04IjxiM8li5lPw7hL9ZE/AgZKc9dvWKE+OyO2oP7m7GMMQyZEOo7Yo9TEwbaJkJGmtBmGHBSGjjf3gyWPzToAC/tl4FLmgGLdgJJGey06W6DT9awVZQVTNAEHQ/amAQYVEesinfsCmP2ZRv2ZS9/BEDnSYlnMNMTWf4KV0Z5wuqv/ACGCPzLhKzaH9utloBxM0mn/g0gPbkMICJA6xOXmHs0ZSD7hcGQ6ia8CqbzVDPNdPTVoN5/D+/PWq8YZKeHLJ3bR40G0xXxzM6aJzwaOsMamf43SxPk3eUOHkOX2hfFmwvpdDMqNs8YjpRNqXGUfWI2pMM5RurHtj50bcGSkyPhabhmcnhbotpjYe7p2zKoyMeZYu9Z2v3mLlnNJkgdkfcdL/00UmEJcAqLV+4tNwb3Fx3XBp27cNn8/IE6p4KQQmNdRJVScxGUiwzRBw8yNBTEwmdLwsUEIs4BKt93kP+tO6Ku67COF7WF0SegIV1e8vYoGWxc52h/KnAgohb/CDK2Y4LramcdRUD07FPWjyyYxYZmhivL5ZnPEC20wSKUpBSYGFHjxNeg+nkLY+HQ4R3R7zguhdAu9NCWmbO6eeZwgL+DAuNByUfQeApayWzDLE982FOkSZUk7ze2MkJj4ljAsrMPLUXQrxzhMTM5DnWWO9IScUROdqCev46xNt2Dl+mS14OPTnlMXFK6uGaZQjxzlsi5lYc87lMlMtLda3pbTSkvtnuU+O6dQgGQQ2z2XHKy587TXKzFtfogqh3mtQAaR7zqK/o8jCFBO0MLe9BnkG81j/nVRhVNm/7XkHUi4af4Ho4+GH83VonAbr926g9Drj5gfLWh4pAXqmj8x89LqEOLCI1tw1v6cUgJB/eRVEP2jOBrsbDxmtKDVk32uyCUB+J2SyPc3SCLOHX3FSVwHaaP3KvuBKpuQeDdSwovnZvc4fLmXdmMiliNhvMAEDX8DqBuc9w3Ku4Q6fCe8Q9AW2jADSVKiZCuZGF1cwk3Ef7Ihtj8tHHyFrMQ7BmQOR94xQoU/mAlpXwlPidK+aYapkKtl05hMWMol4pe8QK8wIk2YuXcSrdnALfR4+cfqh8ZRY+apqpCRblmU2XZdkbkkSYybmPp0VJFp+RBan4JCCps5VbQak6p3Hbd692YNu43M/T7kepvVKZKiU42GKqdCQfpJbBCvXPYCIFxz9brRugimuw9VxQhBAA2lGvfdeLxoOhQwpr9w3VxNB4MOixNvbDQKspn/VxoIabBULSIrXmyX1Lw90kVNcS1L8IvVLwd2lrNyRMF9GfpYWPxDB1M/w8T3g39uSI3dq8pb+ytWf+X23gU35jt4z7VbNgYyIj/MF8gY8aR0zL920aZG0obaEzuvapDoTZxD1uvOV68p+wLPshh2yB6oGnsAe02A9wQ2gv6tJGLgZDX9KlLa+gaO62mI1IPD9nYiG7H5/w9qZxCh26+ZsWb/MqFHYuYdgZ3fXGvDCy0ffjVSoZXaeiFKs+Y7ALjgq9SAsD+7BNU1axsq/DN6lYR3BtC54yn48gfNmdTyPXK9GvxYKZfuurgXf+IhU27iTDN9l50Rbj3GIk9QZI4xOJWx8gPN1rlcu3v2ZWdusDv6scfd0bjEZU2fuRhu87n2DcGfZ5dltN3rhBiL7IxNS17+kuhbLRC2/3x1LzKhE3G6jYqCWqu0Yfg+B5BBPfThGoe2OchIgwBPyE+RBxOFqyb0gt3RzExsCD9ybjlhJqyZL1m16wOSQSIc8cCzVHT65knCs52qpXuNm+afC1sxrqRCe/eM2fV4pqMVzT8hFLDAl2JkH6MU4NU5QYKxAa6BRgMPN6VWBxbWeIcO/LxwqLUlA4J73tgl0u6DaRCLD0TShHG59KZ8pgUb50cvueJ2qTuFGxDJN4E5lctsPEfl7c/fIPCXPxGc9KfXl6KmeOfiVrrYFEoioTNwujsgdprPsVXdiZVYbSwU2+UmcCC7HMC8uTeW2MHH7/L/wtOvz9N7oMRxwNemNCC2jOOMbgZdAGad7eG+IZSkDo+4QoDExRHO1ODsU2KpHOLsvbYSazdSevMsrBfaqmJfq4vRjwQtkY9bwoBX2oBBWOccR9srbc8gAMoDWRXZC3oZS7KG+c60Wuy9GttXklcY+ar/YpDROptURjZfrdKsxEcayLzRwdRb0AGXPtNIPS2edEXtTqrCVFLeR0kk7YhTC28iCyN5WjFRJs0G6/VRc9pnvDubSzPOHJSI3SMJzyN1p557hJ1ASBmZt0vZf2kUYLqRtL0WCT2dWJO6snc16UnUVwDdy5FFkpZ2nJzPARnseRMUUlKzq1vzEvjFf9ahLw2ZN7Yqh57QUoju98VeNBqZsVWssZZ+VXfzk+xBS2Bv31OTCBP+nXEPelWa7NWzijLGV6kuY21RS7Xrk7u+bRnrt2rQc5FAZaWvRz8+hVSUitgPX93FjPq/WtQuPPHeIGaGuaecXAc9fmvkXyvNOgHjDNVb5nnFrcz6iP2jVRCVLEM3/JjD/UCaXKcavS2vtoNxpB8xSBbvdqOOIJ2Mlohj5Cjd14yLLdiW5eINu6WOXLZ88LJR9khhlBEAZI8UNKZxOjrSMUdPnbh1A3Duu8nI4Mv5/RADZqZJUueQL2qmtQ/qUJOakmgOqkcel97ks/tCmMGakfJMJfM8fivJ5IWUsMu1UWoIThBKnMlQJUpZYaMoklicR0xdUIDP+VosihRDfeT6NZtM7HHgKm/hglzbzljxXDmCzuqzSErCZS2BmBM2eTeFoN6HzBEiCV5h2U7/bsgn9nZReql2nKeQ+eXJstksBhWjo14S9Sylkki6hMIa/OpEi6R4Upv0rODSzDqDFMxujGmAzQ5R8NTCclLKzwGJmAcWVQGTynnsOXB9NVnyZQyrpjVSYEVW+kXVczKkUhA9vLJ3tosA6xJD8WHkYa2G4PepF5vUtz4b5EcYC70GS0ZJylC5ZClpiBX0Y4bLm3gjBrZd521GNOUXVXuNdYEm26rGKmmmZlefTEp2aIh2O6gfDvsDwq5D6t2UA5Jip1MQSLJzVXZlVAeXT7kJMqiZgZWqq99y41xoUMPNO04XbvssvsqVTSrSqIdcyPnj7JU2ROGYeirS7iEqzNZDKl4OMn4Fz3+5lUul5AFS4Y3edUW5DGMGeoB3erwK4Q9ygw0i7XKQJ6uMWYwC2TtNwjRyLH0nRX63P3Ronjoq5LDW72Xyzw0DDaPCkz1kVyQ7ruRQdKGJQOK/zgxNzHc2DGVLKJYv58t5odgFI5dWzVZfi83LYugtcrQAe5NWVEqiC0pVCyjkJ3V6iwSvGdYXcUQU5DZxTH6wMXjzwx27nWKsmpGUQJm5/oHdB1oaQ8FO+OCTVHDcob51PfWdl8tWMqVFZ2MXJqhoD8EmPFShs1sUosEeEUQxHd4+BHisHInsu6JV5nB0YaOsNqYGSLhDnJWxY5KkYWRbo0zsvmC+FehnRSpJ4Vudp+u873aIgYNelVvd0yaO6CtHHjNR3ss6+3nEFCocKsfQfFgjAON0XKwKHjZ0vfv6p3EQvI+qXbxL8S6lBcObzptUW40x03wQfyVq+ezDjY7SMYalE6xBEA1boV4g8Srsrn1bP/JKwDX08y+qp+QjFdTnBL8VRKGGrVnGagVu6HciZVuefgxe+/Af2PF0hFaLOhlf41+sV+D12CWWj+qdQtjZM8S1aYYN1IZWPaqIgeTI2Matt9vXGKG/UDKnLgYlEbXUHLGRkLwt6uO9Q1QfeNsR/+B1BLBwhUMTnCEg8AANBCAABQSwMEFAAICAgARmXBXAAAAAAAAAAAAAAAAAsAAABfcmVscy8ucmVsc62SwU7DMAyG73uKKvc13UAIoaa7TEi7ITQewCRuG7WJo8SD8vZEExIMjbLDjnF+f/5ipd5MbizeMCZLXolVWYkCvSZjfafEy/5xeS82zaJ+xhE4R1JvQypyj09K9MzhQcqke3SQSgro801L0QHnY+xkAD1Ah3JdVXcy/mSI5oRZ7IwScWdWoth/BLyETW1rNW5JHxx6PjPiVyKTIXbISkyjfKc4vBINZYYKed5lfbnL3++UDhkMMEhNEZch5u7IFtO3jiH9lMvpmJgTurnmcnBi9AbNvBKEMGd0e00jfUhM7p8VHTNfSotanvzL5hNQSwcIhZo0mu4AAADOAgAAUEsDBBQACAgIAEZlwVwAAAAAAAAAAAAAAAARAAAAZG9jUHJvcHMvY29yZS54bWydUstOwzAQvPMVke+JkxRVKGpSCVBPVEJqEYibsbepwXEs222av8dOGvPqCcmH3dnx7HOxPDUiOoI2vJUlypIURSBpy7isS/S0XcU3KDKWSEZEK6FEPRi0rK4WVBW01fCoWwXacjCRE5KmoKpEe2tVgbGhe2iISRxDuuCu1Q2xztU1VoR+kBpwnqZz3IAljFiCvWCsgiI6SzIaJNVBi0GAUQwCGpDW4CzJ8BfXgm7MxQ9D5Buz4bZXcJE6BQP7ZHggdl2XdLOB6urP8Mv6YTO0GnPpR0UBVYtzIQXVQCywyAkUY7op8jy7u9+uUJWn+TxO3cu2WV5c50U6f13gX/+94Gi3uvIDVf1JeFYAPYGBoZor63ZZDcEfgPMFkfXBDb4CGT9tBkqA/EoFMXbtlr/jwG57p3EBmyprzti/W5sEhswajtzfYJUOSYPrqzaHt3egdmwpOM623AoY4cn8c5fVJ1BLBwjfIDFiYQEAAOMCAABQSwMEFAAICAgARmXBXAAAAAAAAAAAAAAAABAAAABkb2NQcm9wcy9hcHAueG1snZDBbsIwDIbve4oq4tomRB1DKA3aNO2EtB06tFuVJS5kapOocVF5+wXQgPN8sn9bn+1frKe+yw4wROtdReYFIxk47Y11u4p81m/5kmQRlTOq8w4qcoRI1vJBfAw+wIAWYpYILlZkjxhWlEa9h17FIrVd6rR+6BWmcthR37ZWw6vXYw8OKWdsQWFCcAZMHq5AciGuDvhfqPH6dF/c1seQeFLU0IdOIUhBb2ntUXW17UGyJF8L8RxCZ7XC5Ijc2O8B3s8rKC8LXjwVfLaxbpyar+WiWZTZ3USTfvgBjbTkbPYy2s7kXNB73Im9vZgt548FS3Ee+NMEvfkqfwFQSwcIXpYBj/sAAACcAQAAUEsDBBQACAgIAEZlwVwAAAAAAAAAAAAAAAATAAAAZG9jUHJvcHMvY3VzdG9tLnhtbJ3OsQrCMBSF4d2nCNnbVAeR0rSLODtU95DetgFzb8hNi317I4LujocfPk7TPf1DrBDZEWq5LyspAC0NDictb/2lOEnByeBgHoSg5QYsu3bXXCMFiMkBiywgazmnFGql2M7gDZc5Yy4jRW9SnnFSNI7Owpns4gGTOlTVUdmFE/kifDn58eo1/UsOZN/v+N5vIXtto35n2xdQSwcI4dYAgJcAAADxAAAAUEsDBBQACAgIAEZlwVwAAAAAAAAAAAAAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbM1VyU7DMBC99yuiXFHitiCEUNIeWI5QiXJGxp40pvEi2y3t3zNJoCqlC1Eq6CVWPPOWGdnjZLiQRTAH64RWadiLu2EAimku1CQNn8f30VU4HHSS8dKACzBXuTTMvTfXhDiWg6Qu1gYURjJtJfX4ayfEUDalEyD9bveSMK08KB/5kiMcJLeQ0Vnhg7sFbte6CA+DmzqvlEpDakwhGPUYJmWUbMVZKNwe4FzxDXfRp7MYkVWOy4VxZ7sVjJpsCAhZVlbub0e8GdgOqQKIecR2W8EhGFHrH6jEBLIoyEtZDHnXdvqq9TRGS/GRy9shvC7ZTE1nmWDANZtJhMTOWKDc5QAezVdrLKlQB/Q9HiOov73WHiqaA4LOLwtwxy63Iv1FqyuAI9XSvt7vJlb8DX30T8TH+Yn4uPgnHy6nFviTtzh+j35A17n3+agH0V8MH3Q6sto4fCIsNC/3S69ERwaJwHqx/w6uFJG6dX+hHPoceFNtNnNey9byNc1P8U5Cqud68AFQSwcIUn2jK4EBAADdBwAAUEsBAhQAFAAICAgARmXBXFREikX2AAAAUAQAABoAAAAAAAAAAAAAAAAAAAAAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQAFAAICAgARmXBXPkh3wY7AgAASgQAAA8AAAAAAAAAAAAAAAAAPgEAAHhsL3dvcmtib29rLnhtbFBLAQIUABQACAgIAEZlwVw7od8K9AIAAAINAAATAAAAAAAAAAAAAAAAALYDAAB4bC90aGVtZS90aGVtZTEueG1sUEsBAhQAFAAICAgARmXBXCwZGqq8BgAA8mEAAA0AAAAAAAAAAAAAAAAA6wYAAHhsL3N0eWxlcy54bWxQSwECFAAUAAgICABGZcFckkHCv0YSAAChuQAAGAAAAAAAAAAAAAAAAADiDQAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sUEsBAhQAFAAICAgARmXBXPxHpXhsBwAAEyoAABgAAAAAAAAAAAAAAAAAbiAAAHhsL3dvcmtzaGVldHMvc2hlZXQyLnhtbFBLAQIUABQACAgIAEZlwVyzsy86TwgAAGgqAAAYAAAAAAAAAAAAAAAAACAoAAB4bC93b3Jrc2hlZXRzL3NoZWV0My54bWxQSwECFAAUAAgICABGZcFcgsw0i5QFAAAWHQAAGAAAAAAAAAAAAAAAAAC1MAAAeGwvd29ya3NoZWV0cy9zaGVldDQueG1sUEsBAhQAFAAICAgARmXBXFQxOcISDwAA0EIAABQAAAAAAAAAAAAAAAAAjzYAAHhsL3NoYXJlZFN0cmluZ3MueG1sUEsBAhQAFAAICAgARmXBXIWaNJruAAAAzgIAAAsAAAAAAAAAAAAAAAAA40UAAF9yZWxzLy5yZWxzUEsBAhQAFAAICAgARmXBXN8gMWJhAQAA4wIAABEAAAAAAAAAAAAAAAAACkcAAGRvY1Byb3BzL2NvcmUueG1sUEsBAhQAFAAICAgARmXBXF6WAY/7AAAAnAEAABAAAAAAAAAAAAAAAAAAqkgAAGRvY1Byb3BzL2FwcC54bWxQSwECFAAUAAgICABGZcFc4dYAgJcAAADxAAAAEwAAAAAAAAAAAAAAAADjSQAAZG9jUHJvcHMvY3VzdG9tLnhtbFBLAQIUABQACAgIAEZlwVxSfaMrgQEAAN0HAAATAAAAAAAAAAAAAAAAALtKAABbQ29udGVudF9UeXBlc10ueG1sUEsFBgAAAAAOAA4AkwMAAH1MAAAAAA==";
+    document.getElementById("dl-template-btn").addEventListener("click",function(){
+      var bin=atob(b64),arr=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+      var blob=new Blob([arr],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+      a.download="Pension_Module3_Template.xlsx";a.click();
+    });
+  })();
+  </script>
+
+  <!-- Empty state + module reference (always visible) -->
+  <div id="empty-state">
+    <div class="section-title"><i class="ti ti-book" style="vertical-align:-2px;margin-right:6px"></i>Module 3 — Learning Reference</div>
+    <div class="mod-cards">
+      <div class="mod-card">
+        <h4><i class="ti ti-calculator" style="vertical-align:-2px;margin-right:5px;color:var(--mid-blue)"></i>Basics of actuarial analysis</h4>
+        <ul>
+          <li>Present value of future benefit obligations</li>
+          <li>Projected Unit Credit (PUC) method</li>
+          <li>Entry Age Normal &amp; Aggregate methods</li>
+          <li>Demographic assumptions: mortality, turnover, retirement age</li>
+          <li>Economic assumptions: discount rate, salary growth, inflation</li>
+        </ul>
+      </div>
+      <div class="mod-card">
+        <h4><i class="ti ti-percentage" style="vertical-align:-2px;margin-right:5px;color:var(--mid-blue)"></i>Funding ratio &amp; adequacy</h4>
+        <ul>
+          <li>Funding Ratio = Plan Assets ÷ Present Value of Liabilities</li>
+          <li>Fully funded ≥ 100%, critical underfunding &lt; 80%</li>
+          <li>Actuarial accrued liability vs projected benefit obligation</li>
+          <li>Unfunded Actuarial Accrued Liability (UAAL)</li>
+          <li>Minimum required contribution calculations</li>
+        </ul>
+      </div>
+      <div class="mod-card">
+        <h4><i class="ti ti-adjustments" style="vertical-align:-2px;margin-right:5px;color:var(--mid-blue)"></i>Assumption impact on sustainability</h4>
+        <ul>
+          <li>Discount rate sensitivity: ±1% → large liability swings</li>
+          <li>Longevity: extra years drive catastrophic cost increases</li>
+          <li>Salary growth affects projected benefit obligations</li>
+          <li>Inflation impacts real returns &amp; cost-of-living adjustments</li>
+          <li>Assumption corridor &amp; corridor amortisation rules</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <h4><i class="ti ti-bulb" style="vertical-align:-2px;margin-right:5px"></i>Key actuarial formula</h4>
+      <p><strong>Funding Ratio</strong> = (Market Value of Assets) ÷ (Present Value of Accrued Liabilities) × 100<br>
+      A ratio below 100% signals underfunding. A 1% reduction in the discount rate can increase liabilities by 10–20% for a typical mature plan.</p>
+    </div>
+    <div class="insight-box">
+      <h4><i class="ti ti-alert-triangle" style="vertical-align:-2px;margin-right:5px"></i>Actuarial assumption sensitivity</h4>
+      <p>The three most impactful assumptions are: (1) <strong>discount rate</strong> — drives the present value of all future obligations; (2) <strong>mortality improvement scale</strong> — members living longer increases the obligation duration; (3) <strong>salary growth</strong> — affects projected final salary for defined benefit schemes.</p>
+    </div>
+  </div>
+
+  <!-- Analysis section (shown after upload) -->
+  <div id="analysis-section">
+    <div class="section-title"><i class="ti ti-report-analytics" style="vertical-align:-2px;margin-right:6px"></i>Portfolio overview</div>
+
+    <div class="kpi-grid" id="kpi-row"></div>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <h3><i class="ti ti-chart-bar"></i>Funding ratio distribution</h3>
+        <div class="chart-wrap"><canvas id="chart-funding"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3><i class="ti ti-chart-donut"></i>Risk rating breakdown</h3>
+        <div class="chart-wrap"><canvas id="chart-risk"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3><i class="ti ti-timeline"></i>Assets vs liabilities</h3>
+        <div class="chart-wrap"><canvas id="chart-avl"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3><i class="ti ti-trending-up"></i>Discount rate sensitivity</h3>
+        <div class="chart-wrap"><canvas id="chart-disc"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Risk gauges -->
+    <div class="wide-panel">
+      <h3><i class="ti ti-gauge"></i>Actuarial assumption risk exposure</h3>
+      <div id="gauges"></div>
+    </div>
+
+    <!-- Insights -->
+    <div class="section-title"><i class="ti ti-brain" style="vertical-align:-2px;margin-right:6px"></i>Actuarial insights</div>
+    <div id="insights-box"></div>
+
+    <!-- Sheet selector + data table -->
+    <div class="section-title"><i class="ti ti-table" style="vertical-align:-2px;margin-right:6px"></i>Fund data explorer</div>
+    <div class="sheet-bar" id="sheet-bar"></div>
+
+    <div class="wide-panel">
+      <h3><i class="ti ti-database"></i>Data table
+        <button class="export-btn" id="export-btn"><i class="ti ti-download" style="font-size:.9rem"></i>Export CSV</button>
+      </h3>
+      <div class="filter-row">
+        <label>Search: <input type="text" id="search-input" placeholder="Filter rows..." style="width:180px"></label>
+        <label>Plan type: <select id="type-filter"><option value="">All</option></select></label>
+        <label>Funding: <select id="fund-filter">
+          <option value="">All</option>
+          <option value="critical">Critical (&lt;80%)</option>
+          <option value="watch">Watch (80–99%)</option>
+          <option value="healthy">Healthy (≥100%)</option>
+        </select></label>
+      </div>
+      <div class="table-scroll"><table class="data-table" id="data-table"><thead></thead><tbody></tbody></table></div>
+      <div style="font-size:.78rem;color:var(--text2);margin-top:.6rem" id="row-count"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">Module 3 — Actuarial &amp; Funding Risk Analysis &nbsp;|&nbsp; Pension Risk Management Series &nbsp;|&nbsp; By <span>David Akoto</span></div>
+
+</div><!-- end #app -->
+
+<script>
+const DISC_FIELDS   = ["discount rate","discount_rate","discount","rate"];
+const LIAB_FIELDS   = ["liability","liabilities","pbo","aal","present value","pvl","accrued liability","benefit obligation"];
+const ASSET_FIELDS  = ["asset","assets","asset value","plan assets","market value","fund assets","ava"];
+const FUND_FIELDS   = ["funding ratio","funded ratio","funding_ratio","funded status","funding level","fund ratio"];
+const CONTRIB_FIELDS= ["contribution","contributions","required contribution","employer contribution"];
+const SALARY_FIELDS = ["salary growth","salary_growth","wage growth","salary increase"];
+const INF_FIELDS    = ["inflation","inflation rate","cpi"];
+const MORT_FIELDS   = ["mortality","mortality table","longevity","life expectancy"];
+const NAME_FIELDS   = ["fund name","plan name","name","fund","scheme","pension fund","institution"];
+const TYPE_FIELDS   = ["plan type","type","fund type","pension type","scheme type"];
+const RISK_FIELDS   = ["risk rating","risk score","risk","composite score","overall rating"];
+
+let allSheets = {};
+let activeSheet = "";
+let charts = {};
+let activeRows = [];
+let activeHeaders = [];
+
+function findCol(headers, candidates){
+  const lower = headers.map(h=>(h||"").toString().toLowerCase().trim());
+  for(const c of candidates){
+    const idx = lower.findIndex(h=>h.includes(c)||c.includes(h));
+    if(idx>=0) return idx;
+  }
+  return -1;
+}
+
+function parseNum(v){
+  if(v===null||v===undefined||v==="") return null;
+  const s = v.toString().replace(/[%,$, ]/g,"");
+  const n = parseFloat(s);
+  return isNaN(n)?null:n;
+}
+
+function toPercent(v){
+  if(v===null) return null;
+  if(v>1 && v<=200) return v;       // already %
+  if(v>0 && v<=1)  return v*100;    // decimal form
+  return v;
+}
+
+function rateClass(fr){
+  if(fr===null) return "info";
+  if(fr<80)  return "high";
+  if(fr<100) return "medium";
+  return "low";
+}
+function rateBadge(fr){
+  if(fr===null) return '<span class="badge info">N/A</span>';
+  if(fr<80)  return '<span class="badge high">Critical</span>';
+  if(fr<100) return '<span class="badge medium">Watch</span>';
+  return '<span class="badge low">Healthy</span>';
+}
+function riskBadge(v){
+  if(!v) return "";
+  const s = v.toString().toLowerCase();
+  if(s.includes("high")) return '<span class="badge high">High</span>';
+  if(s.includes("med"))  return '<span class="badge medium">Medium</span>';
+  if(s.includes("low"))  return '<span class="badge low">Low</span>';
+  return `<span class="badge info">${v}</span>`;
+}
+
+function destroyChart(id){
+  if(charts[id]){charts[id].destroy();delete charts[id];}
+}
+
+function renderAnalysis(rows, headers){
+  const iName  = findCol(headers, NAME_FIELDS);
+  const iType  = findCol(headers, TYPE_FIELDS);
+  const iLiab  = findCol(headers, LIAB_FIELDS);
+  const iAsset = findCol(headers, ASSET_FIELDS);
+  const iFund  = findCol(headers, FUND_FIELDS);
+  const iDisc  = findCol(headers, DISC_FIELDS);
+  const iSal   = findCol(headers, SALARY_FIELDS);
+  const iInf   = findCol(headers, INF_FIELDS);
+  const iMort  = findCol(headers, MORT_FIELDS);
+  const iCont  = findCol(headers, CONTRIB_FIELDS);
+  const iRisk  = findCol(headers, RISK_FIELDS);
+
+  const fundingRatios = rows.map(r=>{
+    let fr = iFund>=0 ? toPercent(parseNum(r[iFund])) : null;
+    if(fr===null && iAsset>=0 && iLiab>=0){
+      const a = parseNum(r[iAsset]), l = parseNum(r[iLiab]);
+      if(a!==null && l!==null && l!==0) fr = (a/l)*100;
+    }
+    return fr;
+  });
+  const assets      = iAsset>=0 ? rows.map(r=>parseNum(r[iAsset])) : [];
+  const liabilities = iLiab>=0  ? rows.map(r=>parseNum(r[iLiab]))  : [];
+  const discRates   = iDisc>=0  ? rows.map(r=>parseNum(r[iDisc]))  : [];
+  const salGrowths  = iSal>=0   ? rows.map(r=>parseNum(r[iSal]))   : [];
+  const inflations  = iInf>=0   ? rows.map(r=>parseNum(r[iInf]))   : [];
+  const names       = iName>=0  ? rows.map(r=>(r[iName]||"Fund "+(_i+1)).toString().substring(0,22)) : rows.map((_,i)=>"Fund "+(i+1));
+
+  const validFR = fundingRatios.filter(f=>f!==null);
+  const avgFR   = validFR.length ? (validFR.reduce((a,b)=>a+b,0)/validFR.length) : null;
+  const minFR   = validFR.length ? Math.min(...validFR) : null;
+  const maxFR   = validFR.length ? Math.max(...validFR) : null;
+  const critical = validFR.filter(f=>f<80).length;
+  const watch    = validFR.filter(f=>f>=80 && f<100).length;
+  const healthy  = validFR.filter(f=>f>=100).length;
+
+  const totalAssets = assets.filter(a=>a!==null).reduce((a,b)=>a+b,0);
+  const totalLiab   = liabilities.filter(l=>l!==null).reduce((a,b)=>a+b,0);
+  const avgDisc     = discRates.filter(d=>d!==null).length ? (discRates.filter(d=>d!==null).reduce((a,b)=>a+b,0)/discRates.filter(d=>d!==null).length) : null;
+
+  // KPIs
+  const kpiEl = document.getElementById("kpi-row");
+  kpiEl.innerHTML = "";
+  const kpis = [
+    {label:"Funds assessed",val:rows.length,sub:"total records",cls:""},
+    {label:"Avg funding ratio",val:avgFR!==null?avgFR.toFixed(1)+"%":"—",sub:`min ${minFR!==null?minFR.toFixed(1)+"%" :"—"} / max ${maxFR!==null?maxFR.toFixed(1)+"%":"—"}`,cls:avgFR&&avgFR<80?"red":avgFR&&avgFR<100?"amber":"green"},
+    {label:"Critical funds",val:critical,sub:"funding ratio < 80%",cls:critical>0?"red":"green"},
+    {label:"Watch funds",val:watch,sub:"funding ratio 80–99%",cls:watch>0?"amber":""},
+    {label:"Healthy funds",val:healthy,sub:"funding ratio ≥ 100%",cls:"green"},
+    {label:"Avg discount rate",val:avgDisc!==null?avgDisc.toFixed(2)+"%":"—",sub:"weighted assumption",cls:"gold"},
+    {label:"Total assets",val:totalAssets>0?fmtB(totalAssets):"—",sub:"across all funds",cls:""},
+    {label:"Total liabilities",val:totalLiab>0?fmtB(totalLiab):"—",sub:"present value obligations",cls:"red"},
+  ];
+  kpis.forEach(k=>{
+    kpiEl.innerHTML += `<div class="kpi-card ${k.cls}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`;
+  });
+
+  // Chart colours
+  const blues   = ["#1F3864","#2E5FA3","#3A7FD5","#5B9BD5","#9DC3E6","#BDD7EE","#DEEAF1"];
+  const traffic = ["#C00000","#FF8C00","#375623"];
+
+  // Chart 1: Funding ratio distribution (bar)
+  destroyChart("funding");
+  const labelsShort = names.slice(0,20);
+  const frShort = fundingRatios.slice(0,20);
+  charts["funding"] = new Chart(document.getElementById("chart-funding"),{
+    type:"bar",
+    data:{labels:labelsShort, datasets:[{
+      label:"Funding Ratio (%)",
+      data:frShort.map(f=>f!==null?+f.toFixed(1):null),
+      backgroundColor:frShort.map(f=>f===null?"#ccc":f<80?"#C00000":f<100?"#FF8C00":"#375623"),
+      borderRadius:4
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw!==null?c.raw.toFixed(1):"-")+"%"}}},
+      scales:{y:{beginAtZero:false,min:Math.max(0,(minFR||0)-15),
+        ticks:{callback:v=>v+"%"},grid:{color:"#eee"}},
+        x:{ticks:{font:{size:9},maxRotation:45},grid:{display:false}}}}
+  });
+
+  // Chart 2: Donut risk breakdown
+  destroyChart("risk");
+  charts["risk"] = new Chart(document.getElementById("chart-risk"),{
+    type:"doughnut",
+    data:{labels:["Critical (<80%)","Watch (80-99%)","Healthy (≥100%)"],
+      datasets:[{data:[critical,watch,healthy],
+        backgroundColor:["#C00000","#FF8C00","#375623"],borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:"bottom",labels:{font:{size:11},padding:12}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} funds`}}}}
+  });
+
+  // Chart 3: Assets vs Liabilities scatter/bar
+  destroyChart("avl");
+  const avlLabels = names.slice(0,15);
+  const assetSlice = assets.slice(0,15).map(a=>a!==null?a:0);
+  const liabSlice  = liabilities.slice(0,15).map(l=>l!==null?l:0);
+  charts["avl"] = new Chart(document.getElementById("chart-avl"),{
+    type:"bar",
+    data:{labels:avlLabels, datasets:[
+      {label:"Assets",data:assetSlice,backgroundColor:"#2E5FA3",borderRadius:3},
+      {label:"Liabilities",data:liabSlice,backgroundColor:"rgba(192,0,0,.6)",borderRadius:3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:"bottom",labels:{font:{size:11}}}},
+      scales:{y:{ticks:{callback:v=>fmtB(v)},grid:{color:"#eee"}},
+        x:{ticks:{font:{size:9},maxRotation:45},grid:{display:false}}}}
+  });
+
+  // Chart 4: Discount rate sensitivity simulation
+  destroyChart("disc");
+  const baseDisc = avgDisc||5;
+  const baseAvgLiab = totalLiab/Math.max(rows.length,1) || 1000000;
+  const discPoints = [-2,-1.5,-1,-0.5,0,0.5,1,1.5,2];
+  const liabImpact = discPoints.map(d=>{
+    const newDisc = baseDisc + d;
+    if(newDisc<=0) return null;
+    const dur = 15;
+    const factor = Math.pow(baseDisc/100+1,dur)/Math.pow(newDisc/100+1,dur);
+    return +(baseAvgLiab * factor / 1e6).toFixed(2);
+  });
+  charts["disc"] = new Chart(document.getElementById("chart-disc"),{
+    type:"line",
+    data:{labels:discPoints.map(d=>(d>=0?"+":"")+d+"%"),
+      datasets:[{label:"Avg liability ($M)",data:liabImpact,
+        borderColor:"#C00000",backgroundColor:"rgba(192,0,0,.08)",
+        pointBackgroundColor:discPoints.map(d=>d<0?"#C00000":d===0?"#1F3864":"#375623"),
+        pointRadius:5,fill:true,tension:.35}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>c.raw!==null?"$"+c.raw.toFixed(2)+"M":"—"}}},
+      scales:{y:{ticks:{callback:v=>"$"+v+"M"},grid:{color:"#eee"}},
+        x:{grid:{display:false}}}}
+  });
+
+  // Gauges
+  const gauges = document.getElementById("gauges");
+  gauges.innerHTML = "";
+  const gaugeItems = [];
+  if(avgDisc!==null){
+    const risk = avgDisc>7?85:avgDisc>5?60:avgDisc>3?40:25;
+    gaugeItems.push({label:"Discount rate risk",score:risk,color:avgDisc>7?"#C00000":avgDisc>5?"#FF8C00":"#375623",note:`Avg ${avgDisc.toFixed(2)}%`});
+  }
+  const avgSal = salGrowths.filter(s=>s!==null).length?(salGrowths.filter(s=>s!==null).reduce((a,b)=>a+b,0)/salGrowths.filter(s=>s!==null).length):null;
+  if(avgSal!==null){
+    const risk = avgSal>5?80:avgSal>3?55:35;
+    gaugeItems.push({label:"Salary growth exposure",score:risk,color:avgSal>5?"#C00000":avgSal>3?"#FF8C00":"#375623",note:`Avg ${avgSal.toFixed(2)}%`});
+  }
+  const avgInf = inflations.filter(i=>i!==null).length?(inflations.filter(i=>i!==null).reduce((a,b)=>a+b,0)/inflations.filter(i=>i!==null).length):null;
+  if(avgInf!==null){
+    const risk = avgInf>5?80:avgInf>3?55:30;
+    gaugeItems.push({label:"Inflation sensitivity",score:risk,color:avgInf>5?"#C00000":avgInf>3?"#FF8C00":"#375623",note:`Avg ${avgInf.toFixed(2)}%`});
+  }
+  if(critical>0){
+    const pct = Math.round(critical/Math.max(validFR.length,1)*100);
+    gaugeItems.push({label:"Underfunding exposure",score:pct,color:pct>30?"#C00000":pct>15?"#FF8C00":"#375623",note:`${critical} funds critical`});
+  }
+  if(gaugeItems.length===0){
+    gauges.innerHTML = "<p style='font-size:.85rem;color:var(--text2)'>Upload data with discount rate, salary growth, or inflation columns for exposure gauges.</p>";
+  } else {
+    gaugeItems.forEach(g=>{
+      gauges.innerHTML += `<div class="gauge-row">
+        <div class="gauge-label">${g.label}<br><span style="font-size:.73rem;color:#999">${g.note}</span></div>
+        <div class="gauge-bar"><div class="gauge-fill" style="width:${g.score}%;background:${g.color}"></div></div>
+        <div class="gauge-score">${g.score}%</div>
+      </div>`;
+    });
+  }
+
+  // Insights
+  const ib = document.getElementById("insights-box");
+  ib.innerHTML = "";
+  const ins = [];
+  if(avgFR!==null){
+    if(avgFR<80) ins.push({title:"Critical underfunding detected",text:`The average funding ratio across the portfolio is ${avgFR.toFixed(1)}%, well below the 80% critical threshold. Immediate actuarial review, sponsor engagement, and regulatory notification are recommended.`});
+    else if(avgFR<100) ins.push({title:"Funding watch — below full funding",text:`Average funding ratio is ${avgFR.toFixed(1)}%. While not in critical territory, plans are below full funding. Trustees should commission an interim actuarial valuation and review contribution adequacy.`});
+    else ins.push({title:"Portfolio broadly fully funded",text:`Average funding ratio is ${avgFR.toFixed(1)}%. Most plans are at or above full funding. Maintain robust governance, review assumptions triennially, and build a surplus buffer against longevity improvements.`});
+  }
+  if(avgDisc!==null){
+    ins.push({title:"Discount rate assumption impact",text:`With an average discount rate of ${avgDisc.toFixed(2)}%, a 100bps downward shift would increase liabilities by approximately 10–18% for a 15-year duration plan. Sensitivity testing against rate scenarios is strongly advised.`});
+  }
+  if(critical>0){
+    ins.push({title:`${critical} fund${critical>1?"s":""} in critical funding status`,text:`${critical} plan${critical>1?"s":""} have a funding ratio below 80%. Per Module 3 best practice, these require immediate deficit recovery plans, monthly actuarial monitoring, and possible mandatory sponsor contribution top-ups.`});
+  }
+  if(ins.length===0) ins.push({title:"Upload richer data for insights",text:"Add columns for Funding Ratio, Discount Rate, Liability, and Asset Value to unlock full actuarial commentary."});
+  ins.forEach(i=>{
+    ib.innerHTML += `<div class="insight-box"><h4><i class="ti ti-bulb" style="vertical-align:-2px;margin-right:5px"></i>${i.title}</h4><p>${i.text}</p></div>`;
+  });
+}
+
+function fmtB(v){
+  if(v>=1e9) return "$"+(v/1e9).toFixed(1)+"B";
+  if(v>=1e6) return "$"+(v/1e6).toFixed(1)+"M";
+  if(v>=1e3) return "$"+(v/1e3).toFixed(0)+"K";
+  return "$"+v.toFixed(0);
+}
+
+function buildTable(rows, headers){
+  activeRows = rows;
+  activeHeaders = headers;
+  // Populate type filter
+  const tf = document.getElementById("type-filter");
+  const iType = findCol(headers, TYPE_FIELDS);
+  const types = iType>=0 ? [...new Set(rows.map(r=>(r[iType]||"").toString()).filter(Boolean))] : [];
+  tf.innerHTML = '<option value="">All</option>';
+  types.forEach(t=>{ tf.innerHTML += `<option value="${t}">${t}</option>`; });
+
+  renderTable(rows, headers);
+}
+
+function renderTable(rows, headers){
+  const thead = document.querySelector("#data-table thead");
+  const tbody = document.querySelector("#data-table tbody");
+  const iLiab  = findCol(headers, LIAB_FIELDS);
+  const iAsset = findCol(headers, ASSET_FIELDS);
+  const iFund  = findCol(headers, FUND_FIELDS);
+  const iRisk  = findCol(headers, RISK_FIELDS);
+
+  thead.innerHTML = "<tr>"+headers.map(h=>`<th>${h||""}</th>`).join("")+"</tr>";
+
+  const searchVal = (document.getElementById("search-input").value||"").toLowerCase();
+  const typeVal   = document.getElementById("type-filter").value;
+  const fundVal   = document.getElementById("fund-filter").value;
+  const iType     = findCol(headers, TYPE_FIELDS);
+
+  const filtered = rows.filter(row=>{
+    const text = row.join(" ").toLowerCase();
+    if(searchVal && !text.includes(searchVal)) return false;
+    if(typeVal && iType>=0 && (row[iType]||"").toString()!==typeVal) return false;
+    if(fundVal){
+      let fr = iFund>=0 ? toPercent(parseNum(row[iFund])) : null;
+      if(fr===null && iAsset>=0 && iLiab>=0){
+        const a=parseNum(row[iAsset]),l=parseNum(row[iLiab]);
+        if(a!==null&&l!==null&&l!==0) fr=(a/l)*100;
+      }
+      if(fundVal==="critical" && (fr===null||fr>=80)) return false;
+      if(fundVal==="watch" && (fr===null||fr<80||fr>=100)) return false;
+      if(fundVal==="healthy" && (fr===null||fr<100)) return false;
+    }
+    return true;
+  });
+
+  tbody.innerHTML = filtered.map(row=>{
+    return "<tr>"+row.map((cell,ci)=>{
+      let val = cell===null||cell===undefined?"":cell.toString();
+      if(ci===iRisk) return `<td>${riskBadge(val)}</td>`;
+      if(ci===iFund){
+        const fr=toPercent(parseNum(cell));
+        return `<td>${fr!==null?fr.toFixed(1)+"%":"—"} ${rateBadge(fr)}</td>`;
+      }
+      if((ci===iLiab||ci===iAsset)&&parseNum(cell)!==null){
+        return `<td style="text-align:right">${fmtB(parseNum(cell))}</td>`;
+      }
+      return `<td>${val}</td>`;
+    }).join("")+"</tr>";
+  }).join("");
+
+  document.getElementById("row-count").textContent =
+    `Showing ${filtered.length} of ${rows.length} records`;
+}
+
+function switchSheet(sheetName){
+  activeSheet = sheetName;
+  document.querySelectorAll(".sheet-tab").forEach(t=>{
+    t.classList.toggle("active", t.dataset.sheet===sheetName);
+  });
+  const {rows, headers} = allSheets[sheetName];
+  renderAnalysis(rows, headers);
+  buildTable(rows, headers);
+}
+
+function loadFile(file){
+  const reader = new FileReader();
+  reader.onload = e=>{
+    const data = new Uint8Array(e.target.result);
+    const wb = XLSX.read(data,{type:"array"});
+    allSheets = {};
+    wb.SheetNames.forEach(name=>{
+      const ws = wb.Sheets[name];
+      const json = XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+      if(json.length<2) return;
+      const headers = json[0].map(h=>h.toString().trim());
+      const rows = json.slice(1).filter(r=>r.some(c=>c!==""));
+      allSheets[name] = {rows, headers};
+    });
+    const names = Object.keys(allSheets);
+    if(!names.length){ alert("No readable sheets found."); return; }
+
+    // Build sheet tabs
+    const bar = document.getElementById("sheet-bar");
+    bar.innerHTML = names.map(n=>`<div class="sheet-tab" data-sheet="${n}">${n}</div>`).join("");
+    bar.querySelectorAll(".sheet-tab").forEach(t=>{
+      t.addEventListener("click",()=>switchSheet(t.dataset.sheet));
+    });
+
+    document.getElementById("empty-state").style.display = "none";
+    document.getElementById("analysis-section").style.display = "block";
+    switchSheet(names[0]);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── Login logic ────────────────────────────────────────────────
+const USERS = [
+  {username:"david.akoto",  password:"pension@2026",   role:"Actuary",       display:"David Akoto"},
+  {username:"trustee01",    password:"trustee@2026",   role:"Trustee",       display:"Trustee Officer"},
+  {username:"regulator",    password:"regulator@2026", role:"Regulator",     display:"Regulatory Officer"},
+  {username:"admin",        password:"admin@2026",     role:"Administrator", display:"System Admin"},
+];
+
+let currentUser = null;
+
+function getInitials(name){
+  return name.split(" ").map(w=>w[0]).join("").substring(0,2).toUpperCase();
+}
+
+function doLogin(){
+  const u = document.getElementById("inp-user").value.trim();
+  const p = document.getElementById("inp-pass").value;
+  const r = document.querySelector('input[name="role"]:checked').value;
+  const errEl = document.getElementById("login-error");
+  const errMsg = document.getElementById("error-msg");
+  errEl.classList.remove("show");
+
+  if(!u||!p){
+    errMsg.textContent = "Please enter both username and password.";
+    errEl.classList.add("show"); return;
+  }
+
+  const match = USERS.find(usr=>usr.username===u && usr.password===p && usr.role===r);
+  if(!match){
+    errMsg.textContent = "Invalid credentials or role mismatch. Check the demo credentials below.";
+    errEl.classList.add("show");
+    document.getElementById("inp-pass").value = "";
+    return;
+  }
+
+  currentUser = match;
+  document.getElementById("login-overlay").classList.add("hidden");
+  document.getElementById("app").style.display = "block";
+
+  // Update header pill
+  document.getElementById("user-name-display").textContent = match.display;
+  document.getElementById("user-role-display").textContent = match.role;
+  document.getElementById("user-avatar").textContent = getInitials(match.display);
+}
+
+document.getElementById("login-btn").addEventListener("click", doLogin);
+document.getElementById("inp-pass").addEventListener("keydown", e=>{ if(e.key==="Enter") doLogin(); });
+document.getElementById("inp-user").addEventListener("keydown", e=>{ if(e.key==="Enter") document.getElementById("inp-pass").focus(); });
+
+// Toggle password visibility
+document.getElementById("toggle-pw").addEventListener("click",()=>{
+  const inp = document.getElementById("inp-pass");
+  const ico = document.getElementById("eye-icon");
+  if(inp.type==="password"){ inp.type="text"; ico.className="ti ti-eye-off"; }
+  else { inp.type="password"; ico.className="ti ti-eye"; }
+});
+
+// User pill dropdown
+document.getElementById("user-pill").addEventListener("click",()=>{
+  document.getElementById("logout-menu").classList.toggle("open");
+});
+
+// Logout
+document.getElementById("logout-btn").addEventListener("click",()=>{
+  currentUser = null;
+  document.getElementById("logout-menu").classList.remove("open");
+  document.getElementById("app").style.display = "none";
+  document.getElementById("login-overlay").classList.remove("hidden");
+  document.getElementById("inp-user").value = "";
+  document.getElementById("inp-pass").value = "";
+  document.getElementById("login-error").classList.remove("show");
+});
+document.getElementById("export-btn").addEventListener("click",()=>{
+  if(!activeHeaders.length) return;
+  const rows = [activeHeaders, ...activeRows];
+  const csv = rows.map(r=>r.map(c=>`"${(c||"").toString().replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download = (activeSheet||"pension_data")+".csv";
+  a.click();
+});
+
+// Search & filter events
+document.getElementById("search-input").addEventListener("input",()=>renderTable(activeRows,activeHeaders));
+document.getElementById("type-filter").addEventListener("change",()=>renderTable(activeRows,activeHeaders));
+document.getElementById("fund-filter").addEventListener("change",()=>renderTable(activeRows,activeHeaders));
+
+// File input
+document.getElementById("file-input").addEventListener("change",e=>{
+  if(e.target.files[0]) loadFile(e.target.files[0]);
+});
+
+// Drag & drop
+const dz = document.getElementById("drop-zone");
+dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag")});
+dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
+dz.addEventListener("drop",e=>{
+  e.preventDefault(); dz.classList.remove("drag");
+  if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+dz.addEventListener("click",()=>document.getElementById("file-input").click());
+</script>
+</body>
+</html>
